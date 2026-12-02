@@ -36,6 +36,7 @@
           <p id="loginError" class="form-error" role="alert" aria-live="polite"></p>
           <button id="loginSubmit" class="btn btn-success login-submit" type="submit">Se connecter</button>
           <button id="forgotPasswordBtn" class="forgot-password-button" type="button">Mot de passe oublié ?</button>
+          <a id="phenixLoginBack" class="forgot-password-button hidden" href="/phenix/">Revenir à la connexion PHENIX</a>
           <p id="passwordResetMessage" class="password-reset-message" role="status" aria-live="polite"></p>
         </form>
       </section>
@@ -91,6 +92,9 @@
       </div>
     </nav>
     <main class="portal-main">
+      <p id="phenixSsoNotice" class="form-error hidden" role="alert">
+        <span id="phenixSsoError"></span> <a href="/phenix/">Revenir à la connexion PHENIX</a>
+      </p>
       <div class="welcome-strip">
         <div><strong>Bienvenue, <span id="welcomeName"></span></strong><span>Sélectionnez une application pour l’ouvrir.</span></div>
         <span class="secure-chip">● Accès sécurisé</span>

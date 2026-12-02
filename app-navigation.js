@@ -46,13 +46,22 @@ function normalizePortalApp(item) {
 function mountApplicationPages(app) {
   const publicDir = path.join(__dirname, 'public');
   const sourceIndex = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  const withCrewAddressStyles = injectBeforeClosingTag(
-    sourceIndex,
+  const withArgosLogin = sourceIndex.replace(
+    /(<button\b[^>]*\bid="cardLoginOption"[^>]*>[\s\S]*?<\/button>)/,
+    `$1
+        <a id="argosLoginOption" class="loginOptionBtn argosLoginOption" href="/portail/?connexion=phenix">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+          Authentification ARGOS
+        </a>`
+  );
+  const withPhenixStyles = injectBeforeClosingTag(
+    withArgosLogin,
     'head',
-    '  <link rel="stylesheet" href="/phenix/crew-address.css">'
+    `  <link rel="stylesheet" href="/phenix/crew-address.css">
+  <link rel="stylesheet" href="/phenix/argos-login.css">`
   );
   const withBadgeScript = injectBeforeClosingTag(
-    withCrewAddressStyles,
+    withPhenixStyles,
     'head',
     '  <script src="/security-badge.js" defer></script>'
   );

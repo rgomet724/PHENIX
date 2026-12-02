@@ -19,6 +19,7 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
     users: [
       { id: 'integration-admin', login: 'integration-admin', role: 'admin', displayName: 'Administration test', passwordHash: bcrypt.hashSync('integration-test-only', 4), passwordChangedAt: new Date().toISOString() },
       agent,
+      { ...agent, id: 'sso', login: 'sso', mustChangePassword: false, passwordChangedAt: new Date().toISOString() },
       { ...agent, id: 'expired', login: 'expired', mustChangePassword: false, passwordChangedAt: '2000-01-01T00:00:00Z' },
       { ...agent, id: 'disabled', login: 'disabled' }
     ],
@@ -26,7 +27,7 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   }));
   fs.writeFileSync(path.join(directory, 'admin.json'), JSON.stringify({
     security: { passwordMinLength: 12 },
-    userPolicies: { agent: { phenix: { enabled: false } }, disabled: { argos: { enabled: false } } }
+    userPolicies: { agent: { phenix: { enabled: false } }, disabled: { argos: { enabled: false } }, sso: { argos: { role: 'admin' } } }
   }));
   fs.writeFileSync(path.join(directory, 'portal.json'), JSON.stringify({
     schemaVersion: 2, users: [], categories: [{ id: 'cat-operationnel', name: 'Opérationnel', order: 10 }],
@@ -39,6 +40,7 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   const child = spawn(process.execPath, ['server.js'], { cwd: root, env: {
     ...process.env, NODE_ENV: 'development', RENDER: 'false', PORT: String(port),
     SESSION_SECRET: 'isolated-integration-test-not-production-2026',
+    PORTAL_ADMIN_LOGIN: 'sso', PORTAL_ADMIN_PASSWORD: 'technical-integration-only',
     PHENIX_DATA_FILE: path.join(directory, 'data.json'), CENTRAL_ADMIN_DATA_FILE: path.join(directory, 'admin.json'),
     SYRIUS_DATA_FILE: path.join(directory, 'syrius.json'), PORTAL_DATA_DIR: directory,
     ATLAS_DATA_DIR: directory, ARRETES_DATA_DIR: path.join(directory, 'arretes'), AUTO_REFRESH_STREETS: 'false'
@@ -90,12 +92,55 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
     assert.equal((await post(loginUrl, credentials)).status, 401);
     assert.equal((await post(loginUrl, { login: 'agent', password: nextPassword })).status, 200);
     assert.equal((await post('/api/login', { login: 'agent', password: nextPassword })).status, 403);
+    const denied = await post('/portail/api/sso/phenix', {}, { cookie, 'x-portal-csrf': session.csrfToken });
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get('set-cookie'), null);
     const data = JSON.parse(fs.readFileSync(path.join(directory, 'data.json'), 'utf8'));
     const saved = data.users.find(user => user.id === 'agent');
     assert.equal(saved.mustChangePassword, false);
     assert.ok(Number.isFinite(Date.parse(saved.passwordChangedAt)));
     assert.ok(bcrypt.compareSync(nextPassword, saved.passwordHash));
     assert.equal(data.logs.filter(log => log.userId === 'agent' && log.msg === 'Changement de mot de passe depuis ARGOS').length, 1);
+  });
+  await t.test('La session ARGOS ouvre PHENIX avec les droits du compte PHENIX', async () => {
+    const signIn = async password => {
+      const response = await fetch(origin + '/portail/api/login', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ login: 'sso', password })
+      });
+      assert.equal(response.status, 200);
+      return { cookie: response.headers.get('set-cookie').split(';')[0], session: await response.json() };
+    };
+    const exchange = headers => fetch(origin + '/portail/api/sso/phenix', { method: 'POST', headers });
+    const { cookie, session } = await signIn(temporaryPassword);
+    assert.equal(session.user.role, 'admin');
+    assert.equal((await exchange({})).status, 401);
+    assert.equal((await exchange({ cookie })).status, 403);
+    const headers = { cookie, 'x-portal-csrf': session.csrfToken };
+    assert.equal((await exchange({ ...headers, origin: 'https://outside.example' })).status, 403);
+    const response = await exchange(headers);
+    assert.equal(response.status, 200);
+    const phenixCookie = response.headers.get('set-cookie').split(';')[0];
+    assert.match(phenixCookie, /^phenix\.sid=/);
+    const phenix = await response.json();
+    assert.equal(phenix.user.id, 'sso');
+    assert.equal(phenix.user.role, 'operateur');
+    assert.ok(phenix.csrfToken && phenix.csrfToken !== session.csrfToken);
+    const dataResponse = await fetch(origin + '/api/data', { headers: { cookie: phenixCookie } });
+    assert.equal(dataResponse.status, 200);
+    const data = await dataResponse.json();
+    assert.equal(data.user.id, 'sso');
+    assert.ok(data.logs.some(log => log.msg === 'Connexion via ARGOS' && log.userId === 'sso'));
+
+    const renewed = await exchange({ ...headers, cookie: cookie + '; ' + phenixCookie });
+    assert.equal(renewed.status, 200);
+    assert.notEqual(renewed.headers.get('set-cookie').split(';')[0], phenixCookie);
+    assert.equal((await fetch(origin + '/api/data', { headers: { cookie: phenixCookie } })).status, 401);
+
+    const technical = await signIn('technical-integration-only');
+    const denied = await exchange({ cookie: technical.cookie, 'x-portal-csrf': technical.session.csrfToken });
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get('set-cookie'), null);
   });
   const home = await fetch(`${origin}/`);
   assert.equal(home.status, 200);
@@ -119,6 +164,9 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   assert.equal(phenix.status, 200);
   const phenixHtml = await phenix.text();
   assert.match(phenixHtml, /<title>PHENIX<\/title>/);
+  assert.match(phenixHtml, /id="argosLoginOption"[^>]+href="\/portail\/\?connexion=phenix"/);
+  assert.match(phenixHtml, /\/phenix\/argos-login\.css/);
+  assert.equal((await fetch(`${origin}/phenix/argos-login.css`)).status, 200);
   assert.match(phenixHtml, /\/phenix\/crew-address\.css/);
   assert.match(phenixHtml, /\/phenix\/crew-address\.js/);
   assert.match(phenixHtml, /\/security-badge\.js/);

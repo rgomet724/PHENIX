@@ -557,6 +557,21 @@ app.post('/api/admin/password-resets/:id/dismiss', needLogin, needAdmin, (req,re
   audit(d,req,'Classement d’une demande de mot de passe oublié','Sécurité / comptes'); save(d); res.json({ok:true});
 });
 
+function openPhenixSession(req, res, user, message = 'Connexion'){
+  req.session.regenerate(err=>{
+    if(err) return res.status(500).json({error:'Impossible de créer la session'});
+    req.session.userId=user.id;
+    req.session.csrfToken=newCsrfToken();
+    req.session.save(saveError=>{
+      if(saveError) return res.status(500).json({error:'Impossible d’enregistrer la session'});
+      const data=load();
+      audit(data,req,message,'Sécurité / comptes',user);
+      save(data);
+      res.json({ok:true,user:safe(user),csrfToken:req.session.csrfToken});
+    });
+  });
+}
+
 app.post('/api/login', authLimiter, (req,res)=>{
   const d=load();
   const login=normalizeLogin(req.body&&req.body.login);
@@ -570,16 +585,7 @@ app.post('/api/login', authLimiter, (req,res)=>{
     return setTimeout(()=>res.status(401).json({error:'Identifiant ou mot de passe incorrect'}), 300);
   }
   if(!appAccess(u,'phenix').enabled) return res.status(403).json({error:'Votre accès à PHENIX a été désactivé par un administrateur'});
-  req.session.regenerate(err=>{
-    if(err) return res.status(500).json({error:'Impossible de créer la session'});
-    req.session.userId=u.id;
-    req.session.csrfToken=newCsrfToken();
-    req.session.save(err2=>{
-      if(err2) return res.status(500).json({error:'Impossible d’enregistrer la session'});
-      const d2=load(); audit(d2,req,'Connexion'); save(d2);
-      res.json({ok:true,user:safe(u),csrfToken:req.session.csrfToken});
-    });
-  });
+  openPhenixSession(req, res, u);
 });
 
 app.post('/api/logout', (req,res)=>{
@@ -1173,7 +1179,7 @@ const { mountDashboard } = require('./dashboard-router');
 mountDashboard(app, { loadPhenix: load, savePhenix: save, passwordExpired });
 
 const { mountPortal } = require('./portal-router');
-mountPortal(app, { requestPasswordReset, passwordResetLimiter, loadPhenix: load, changeOwnPassword });
+mountPortal(app, { requestPasswordReset, passwordResetLimiter, loadPhenix: load, changeOwnPassword, openPhenixSession });
 
 app.use((err,req,res,next)=>{
   console.error('[PHENIX]',err && err.stack ? err.stack : err);
