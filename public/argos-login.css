@@ -1,0 +1,20 @@
+.loginOptionButtons {
+  flex-wrap: wrap;
+}
+
+.loginOptionBtn.argosLoginOption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.argosLoginOption svg {
+  width: 20px;
+  height: 20px;
+}

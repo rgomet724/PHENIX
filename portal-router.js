@@ -315,6 +315,26 @@ function mountPortal(app, deps = {}) {
     next();
   });
 
+  router.post('/sso/phenix', (req, res) => {
+    const token = parseCookies(req.headers.cookie).pm_portal_auth;
+    const user = token && resolveTokenUser(token);
+    if (!user) {
+      return res.status(401).json({ error: 'AUTH_REQUIRED', message: 'Reconnectez-vous à ARGOS pour ouvrir PHENIX.' });
+    }
+    if (!safeEqual(req.get('x-portal-csrf'), csrfForToken(token))) {
+      return res.status(403).json({ error: 'CSRF_INVALID', message: 'Jeton de sécurité invalide. Rechargez la page.' });
+    }
+    if (user.app !== 'argos' || user.source !== 'PHENIX') {
+      return res.status(403).json({ error: 'PHENIX_ACCOUNT_REQUIRED', message: 'Ce compte ARGOS n’est pas associé à un compte PHENIX.' });
+    }
+    const account = deps.loadPhenix().users.find(candidate => `phenix:${candidate.id}` === user.id);
+    const config = loadAdminConfig();
+    if (!appAccess(account, 'phenix', config).enabled || !portalAppAllowed(account, 'app-phenix', config)) {
+      return res.status(403).json({ error: 'PHENIX_ACCESS_DISABLED', message: 'Votre compte n’est pas autorisé à ouvrir PHENIX depuis ARGOS.' });
+    }
+    deps.openPhenixSession(req, res, account, 'Connexion via ARGOS');
+  });
+
   // Le renouvellement avant connexion vérifie le mot de passe actuel. Avec une
   // session valide, il exige aussi le même jeton CSRF que les autres mutations.
   router.use((req, res, next) => {

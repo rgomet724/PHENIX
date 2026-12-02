@@ -14,6 +14,7 @@ const state = {
 };
 
 const el = id => document.getElementById(id);
+const phenixRequested = () => new URLSearchParams(window.location.search).get('connexion') === 'phenix';
 
 async function api(url, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -73,6 +74,9 @@ function showLogin() {
   el('passwordForm').reset();
   el('passwordInput').value = '';
   el('loginError').textContent = '';
+  const returnToPhenix = phenixRequested();
+  el('loginTitle').textContent = returnToPhenix ? 'Connexion à ARGOS pour accéder à PHENIX' : 'Connexion à ARGOS';
+  el('phenixLoginBack').classList.toggle('hidden', !returnToPhenix);
   el('passwordResetMessage').textContent = '';
   setTimeout(() => el('loginInput').focus(), 0);
 }
@@ -212,10 +216,7 @@ async function initialize() {
   try {
     const me = await api('/portail/api/me');
     if (!me.user) return showLogin();
-    state.csrfToken = me.csrfToken || '';
-    state.user = me.user;
-    await loadPortal();
-    showPortal();
+    await enterPortal(me);
   } catch (err) {
     console.error(err);
     showLogin();
@@ -252,6 +253,22 @@ async function login(event) {
 async function enterPortal(data) {
   state.csrfToken = data.csrfToken || '';
   state.user = data.user;
+  el('phenixSsoNotice').classList.add('hidden');
+  if (phenixRequested()) {
+    try {
+      await api('/portail/api/sso/phenix', { method: 'POST' });
+      window.location.replace('/phenix/');
+      return;
+    } catch (err) {
+      if (!state.user) {
+        el('loginError').textContent = err.message;
+        return;
+      }
+      window.history.replaceState(null, '', '/portail/');
+      el('phenixSsoError').textContent = err.message;
+      el('phenixSsoNotice').classList.remove('hidden');
+    }
+  }
   await loadPortal();
   showPortal();
 }
