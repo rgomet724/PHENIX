@@ -58,7 +58,8 @@ function mountApplicationPages(app) {
     withArgosLogin,
     'head',
     `  <link rel="stylesheet" href="/phenix/crew-address.css">
-  <link rel="stylesheet" href="/phenix/argos-login.css">`
+  <link rel="stylesheet" href="/phenix/argos-login.css">
+  <link rel="stylesheet" href="/phenix/crew-status.css">`
   );
   const withBadgeScript = injectBeforeClosingTag(
     withPhenixStyles,

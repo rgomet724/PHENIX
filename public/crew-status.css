@@ -1,0 +1,83 @@
+/* PÉGASE 2 — états opérationnels, contraste identique jour/nuit. */
+#app #dash {
+  --crew-available: #00813b;
+  --crew-unavailable: #d00020;
+  --crew-green-edge: #39ef80;
+  --crew-red-edge: #ff8290;
+  --crew-status-ink: #fff;
+}
+
+/* Aplats opaques sur toute la ligne et sur les cartes murales. */
+body #app #dash #crewRows tr.dispo,
+body #app #dash .wallCrewDispo,
+body #app #dash .card.green,
+body #app #dash .wallStat.wallGreen {
+  --crew-state-bg: var(--crew-available);
+  --crew-state-edge: var(--crew-green-edge);
+}
+body #app #dash #crewRows tr.indispo,
+body #app #dash .wallCrewIndispo,
+body #app #dash .card.red,
+body #app #dash .wallStat.wallRed {
+  --crew-state-bg: var(--crew-unavailable);
+  --crew-state-edge: var(--crew-red-edge);
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo),
+body #app #dash .wallCrew:is(.wallCrewDispo,.wallCrewIndispo),
+body #app #dash .card:is(.green,.red),
+body #app #dash .wallStat:is(.wallGreen,.wallRed) {
+  background: var(--crew-state-bg) !important;
+  color: var(--crew-status-ink) !important;
+  border-color: var(--crew-state-edge) !important;
+  box-shadow: inset 6px 0 0 var(--crew-state-edge);
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo):hover {
+  background: var(--crew-state-bg) !important;
+  filter: none;
+  box-shadow: inset 6px 0 0 var(--crew-state-edge), inset 0 0 0 2px #ffffff80;
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo) td {
+  background: transparent !important;
+  color: var(--crew-status-ink) !important;
+  border-bottom-color: #ffffff55 !important;
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo) td::before,
+body #app #dash #crewRows tr:is(.dispo,.indispo) .mut,
+body #app #dash #crewRows tr:is(.dispo,.indispo) .crewInterventionAddress,
+body #app #dash #crewRows tr:is(.dispo,.indispo) .crewInterventionAddress::before,
+body #app #dash .wallCrew .wallCrewBottom,
+body #app #dash .wallCrew .crewInterventionAddress {
+  color: var(--crew-status-ink) !important;
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo) td:nth-child(2) .pill,
+body #app #dash .wallCrew .wallCrewTop span {
+  display: inline-block;
+  background: #fff !important;
+  color: var(--crew-state-bg) !important;
+  border: 1px solid #fff !important;
+  box-shadow: none !important;
+  font-weight: 850 !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  padding: 5px 10px !important;
+  border-radius: 6px;
+  opacity: 1;
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b {
+  background: #14263a;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b:first-child { color: #86efac; }
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b:last-child { color: #fda4af; }
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly span { color: #fff; }
+
+/* Les boutons d'action conservent leurs couleurs et se détachent du fond. */
+body #app #dash #crewRows tr:is(.dispo,.indispo) button {
+  outline: 1px solid #ffffffa6;
+  outline-offset: -1px;
+}
+body #app #dash #crewRows tr:is(.dispo,.indispo) button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
