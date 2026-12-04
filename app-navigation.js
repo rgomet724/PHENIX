@@ -59,7 +59,8 @@ function mountApplicationPages(app) {
     'head',
     `  <link rel="stylesheet" href="/phenix/crew-address.css">
   <link rel="stylesheet" href="/phenix/argos-login.css">
-  <link rel="stylesheet" href="/phenix/crew-status.css">`
+  <link rel="stylesheet" href="/phenix/crew-status.css">
+  <link rel="stylesheet" href="/phenix/crew-map.css">`
   );
   const withBadgeScript = injectBeforeClosingTag(
     withPhenixStyles,
@@ -69,7 +70,9 @@ function mountApplicationPages(app) {
   const phenixIndex = injectBeforeClosingTag(
     withBadgeScript,
     'body',
-    '  <script src="/phenix/crew-address.js"></script>'
+    `  <script src="/phenix/address-autocomplete.js"></script>
+  <script src="/phenix/crew-address.js"></script>
+  <script src="/phenix/crew-map.js"></script>`
   );
   const staticOptions = {
     etag: true,
@@ -89,6 +92,10 @@ function mountApplicationPages(app) {
   app.get(['/phenix/', '/phenix/index.html'], (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.type('html').send(phenixIndex);
+  });
+  const leafletDir = path.dirname(require.resolve('leaflet'));
+  app.get(['/phenix/leaflet/leaflet.js', '/phenix/leaflet/leaflet.css'], (req, res) => {
+    res.sendFile(path.basename(req.path), { root: leafletDir });
   });
   app.use('/phenix', express.static(publicDir, staticOptions));
   // Les API et les chemins d'assets historiques de PHENIX restent valides.

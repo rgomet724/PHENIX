@@ -1,0 +1,108 @@
+.crewMapToggle {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid #6b95c1;
+  border-radius: 15px;
+  background: #fff;
+  color: #174e97;
+  box-shadow: 0 5px 16px #07152555;
+}
+.crewMapToggle:hover { background: #e8f2fe; }
+.crewMapToggle:focus-visible { outline: 3px solid #4d9bff; outline-offset: 3px; }
+@media (min-width: 701px) {
+  body:has(#phenix-anssi-badge) .crewMapToggle {
+    bottom: max(128px, calc(env(safe-area-inset-bottom) + 119px));
+  }
+}
+.crewMapPin { display: block; width: 21px; height: 33px; overflow: hidden; }
+.crewMapPin img { display: block; width: 100%; }
+.crewMapToggle[aria-expanded="true"]::after {
+  content: '';
+  position: absolute;
+  width: 37px;
+  height: 4px;
+  border-radius: 5px;
+  background: #174e97;
+  box-shadow: 0 0 0 2px #fff;
+  transform: rotate(-45deg);
+}
+.crewMapOpen #logSection { display: none; }
+.crewMapOpen .dashTableWrap { max-height: 31vh; max-height: 31dvh; }
+.crewMapOpen .wallDashboard { min-height: 0; }
+.crewMapOpen .wallGrid { max-height: 36vh; max-height: 36dvh; overflow-y: auto; }
+.crewMapPanel[hidden], .crewMapStatus[hidden] { display: none; }
+.crewMapPanel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 320px;
+  height: 47vh;
+  height: 47dvh;
+  padding: 10px;
+}
+.crewMapToolbar, #crewMapSearch, .crewMapLayers { display: flex; align-items: center; gap: 8px; }
+.crewMapToolbar { justify-content: space-between; flex-wrap: wrap; }
+#crewMapSearch { flex: 1 1 300px; margin: 0; }
+#crewMapSearch .addressAutocomplete { flex: 1; min-width: 0; }
+#crewMapAddress {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--l);
+  border-radius: 9px;
+  color: var(--t);
+  background: var(--bg);
+}
+#crewMapSearch .addressSuggestions { z-index: 2; }
+.crewMapLayers button { background: var(--p2); color: var(--t); border: 1px solid var(--l); }
+.crewMapLayers button[aria-pressed="true"] { background: #1956a2; color: #fff; border-color: #347bcd; }
+.crewMapCanvas {
+  position: relative;
+  z-index: 0;
+  flex: 1;
+  min-height: 0;
+  border-radius: 11px;
+  background: #dce5ed;
+}
+.crewMapCanvas .leaflet-control-attribution { margin-right: 58px; }
+.crewMapStatus { margin: 0; font-size: 13px; }
+.crewMapPoliceIcon {
+  overflow: hidden;
+  border: 2px solid #2164bf;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px #0007;
+}
+.crewMapPoliceIcon img {
+  position: absolute;
+  inset: -5px;
+  width: 46px;
+  height: 46px;
+  filter: grayscale(1) contrast(2);
+}
+.crewMapPoliceIcon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #155fc4;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.crewMapPopup p { white-space: pre-line; }
+@media (max-width: 900px) {
+  .crewMapOpen #standardDashboard .dashTableWrap { max-height: 31dvh !important; overflow: auto !important; }
+}
+@media (max-width: 600px) {
+  .crewMapToggle { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .crewMapPanel { min-height: 350px; height: 57dvh; }
+  .crewMapToolbar { gap: 6px; }
+}

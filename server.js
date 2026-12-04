@@ -382,7 +382,7 @@ app.use(helmet({
       scriptSrc: ["'self'","'unsafe-inline'"],
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'","'unsafe-inline'"],
-      imgSrc: ["'self'","data:","blob:"],
+      imgSrc: ["'self'","data:","blob:","https://tile.openstreetmap.org","https://data.geopf.fr"],
       fontSrc: ["'self'","data:"],
       connectSrc: ["'self'"]
     }
@@ -651,7 +651,8 @@ app.get('/api/addresses', needLogin, async (req,res)=>{
     const url=new URL(BAN_GEOCODING_URL);
     url.searchParams.set('q',query);
     url.searchParams.set('index','address');
-    url.searchParams.set('citycode',BAN_CITY_CODE);
+    url.searchParams.set('lat','46.781');
+    url.searchParams.set('lon','4.854');
     url.searchParams.set('autocomplete','1');
     url.searchParams.set('limit','8');
     const response=await fetch(url,{headers:{accept:'application/json'},signal:AbortSignal.timeout(5000)});
@@ -660,7 +661,17 @@ app.get('/api/addresses', needLogin, async (req,res)=>{
     const addresses=(Array.isArray(data.features)?data.features:[]).map(feature=>{
       const properties=feature&&feature.properties||{};
       const label=String(properties.label||properties.name||'').trim();
-      return label?{id:String(properties.id||properties.banId||label),label,score:Number(properties.score||0)}:null;
+      const [lng,lat] = Array.isArray(feature?.geometry?.coordinates) ? feature.geometry.coordinates : [];
+      const location=normalizeInterventionLocation({lat,lng});
+      if(!label || !location) return null;
+      return {
+        id:String(properties.id||properties.banId||label),label,location,
+        score:Number(properties.score||0),
+        number:String(properties.housenumber||''),
+        street:String(properties.street||(properties.type==='street'?properties.name:'')||''),
+        city:String(properties.city||''),postcode:String(properties.postcode||''),
+        local:String(properties.citycode||'')===BAN_CITY_CODE
+      };
     }).filter(Boolean).slice(0,8);
     addressSearchCache.set(cacheKey,{addresses,expiresAt:Date.now()+5*60*1000});
     if(addressSearchCache.size>200) addressSearchCache.delete(addressSearchCache.keys().next().value);
@@ -854,6 +865,12 @@ function normalizeCrewEquipment(value){
   return {camera:value.camera === true, pie:value.pie === true};
 }
 
+function normalizeInterventionLocation(value){
+  if(!value || !Number.isFinite(value.lat) || !Number.isFinite(value.lng)) return null;
+  if(Math.abs(value.lat)>85.051129 || Math.abs(value.lng)>180) return null;
+  return {lat:value.lat,lng:value.lng};
+}
+
 app.post('/api/crew', needLogin, needOperational, (req,res)=>{
   const d=load(); const c=req.body.crew||{};
   if(!c.callsign) return res.status(400).json({error:'Indicatif obligatoire'});
@@ -886,9 +903,12 @@ app.post('/api/crew/:id/status', needLogin, needOperational, (req,res)=>{
   const c=d.crews.find(x=>x.id===req.params.id);
   if(!c) return res.status(404).json({error:'Équipage introuvable'});
   c.status=req.body.status==='INDISPO'?'INDISPO':'DISPO';
+  delete c.interventionLocation;
   if(c.status==='INDISPO'){
     c.intervention=String(req.body.intervention||'Intervention');
     c.interventionAddress=String(req.body.address||'').trim().slice(0,220);
+    const location=normalizeInterventionLocation(req.body.location);
+    if(c.interventionAddress && location) c.interventionLocation=location;
     c.interventionCode=String(req.body.code||'').trim().toUpperCase();
     c.interventionSource=String(req.body.source||'nature');
     c.eventId=String(req.body.eventId||'');

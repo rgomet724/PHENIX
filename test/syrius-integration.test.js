@@ -169,8 +169,11 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   assert.equal((await fetch(`${origin}/phenix/argos-login.css`)).status, 200);
   assert.match(phenixHtml, /\/phenix\/crew-address\.css/);
   assert.match(phenixHtml, /\/phenix\/crew-address\.js/);
+  assert.match(phenixHtml, /\/phenix\/crew-map\.js/);
   assert.match(phenixHtml, /\/security-badge\.js/);
   assert.equal((await fetch(`${origin}/phenix/crew-address.js`)).status, 200);
+  assert.match(phenix.headers.get('content-security-policy'), /img-src[^;]*https:\/\/tile\.openstreetmap\.org[^;]*https:\/\/data\.geopf\.fr/);
+  assert.equal((await fetch(`${origin}/phenix/leaflet/leaflet.js`)).status, 200);
   const phenixManifest = await (await fetch(`${origin}/manifest.json`)).json();
   assert.equal(phenixManifest.start_url, '/phenix/');
   assert.equal(phenixManifest.scope, '/phenix/');
@@ -186,6 +189,27 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   const status = await fetch(`${origin}/api/status`, { headers: { cookie } });
   const sessionStatus = await status.json();
   assert.equal(sessionStatus.user.id, 'integration-admin');
+  await t.test('La position d’intervention est conservée pendant INDISPO et effacée au retour DISPO', async () => {
+    const headers = { cookie, 'content-type': 'application/json', 'x-csrf-token': sessionStatus.csrfToken };
+    const post = (url, body) => fetch(origin + url, { method: 'POST', headers, body: JSON.stringify(body) });
+    const getCrew = async () => {
+      const { crews } = await (await fetch(origin + '/api/data', { headers: { cookie } })).json();
+      return crews.find(crew => crew.callsign === 'CARTO-TEST');
+    };
+    assert.equal((await post('/api/crew', { crew: { callsign: 'CARTO-TEST' } })).status, 200);
+    const crewUrl = `/api/crew/${(await getCrew()).id}/status`;
+    const location = { lat: 46.781, lng: 4.854 };
+    const address = '3 Boulevard de la République 71100 Chalon-sur-Saône';
+    assert.equal((await post(crewUrl, { status: 'INDISPO', address, location })).status, 200);
+    assert.deepEqual((await getCrew()).interventionLocation, location);
+    assert.equal((await post(crewUrl, { status: 'INDISPO', address, location: { lat: 95, lng: 4 } })).status, 200);
+    assert.equal((await getCrew()).interventionLocation, undefined);
+    assert.equal((await getCrew()).interventionAddress, address);
+    assert.equal((await post(crewUrl, { status: 'INDISPO', address, location })).status, 200);
+    assert.equal((await post(crewUrl, { status: 'DISPO' })).status, 200);
+    assert.equal((await getCrew()).interventionLocation, undefined);
+    assert.equal((await getCrew()).interventionAddress, '');
+  });
   // Le bouton ARGOS utilise la même file de traitement que PHENIX, y compris
   // lorsqu’une session PHENIX existe déjà dans le navigateur.
   const resetRequest = async (login, extra = {}) => {
