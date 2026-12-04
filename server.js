@@ -42,7 +42,7 @@ const PASSWORD_POLICY_START = '2026-08-28T00:00:00.000Z';
 const SOUND_KINDS = ['crew','urgent','system'];
 const PHENIX_SOUND_EVENTS = { crew:'phenix-crew-status', urgent:'phenix-consigne', system:'phenix-flash' };
 const BAN_GEOCODING_URL = String(process.env.BAN_GEOCODING_URL || 'https://data.geopf.fr/geocodage/search');
-const BAN_CITY_CODE = String(process.env.BAN_CITY_CODE || '71076');
+const CHALON_CITY_CODE = '71076';
 const addressSearchCache = new Map();
 
 const SESSION_SECRET = String(process.env.SESSION_SECRET || '');
@@ -651,8 +651,7 @@ app.get('/api/addresses', needLogin, async (req,res)=>{
     const url=new URL(BAN_GEOCODING_URL);
     url.searchParams.set('q',query);
     url.searchParams.set('index','address');
-    url.searchParams.set('lat','46.781');
-    url.searchParams.set('lon','4.854');
+    url.searchParams.set('citycode',CHALON_CITY_CODE);
     url.searchParams.set('autocomplete','1');
     url.searchParams.set('limit','8');
     const response=await fetch(url,{headers:{accept:'application/json'},signal:AbortSignal.timeout(5000)});
@@ -660,17 +659,19 @@ app.get('/api/addresses', needLogin, async (req,res)=>{
     const data=await response.json();
     const addresses=(Array.isArray(data.features)?data.features:[]).map(feature=>{
       const properties=feature&&feature.properties||{};
+      if(String(properties.citycode||'')!==CHALON_CITY_CODE) return null;
       const label=String(properties.label||properties.name||'').trim();
       const [lng,lat] = Array.isArray(feature?.geometry?.coordinates) ? feature.geometry.coordinates : [];
       const location=normalizeInterventionLocation({lat,lng});
       if(!label || !location) return null;
       return {
-        id:String(properties.id||properties.banId||label),label,location,
+        id:String(properties.id||properties.banId||label),label,
+        location:{...location,cityCode:CHALON_CITY_CODE},
         score:Number(properties.score||0),
         number:String(properties.housenumber||''),
         street:String(properties.street||(properties.type==='street'?properties.name:'')||''),
         city:String(properties.city||''),postcode:String(properties.postcode||''),
-        local:String(properties.citycode||'')===BAN_CITY_CODE
+        local:true
       };
     }).filter(Boolean).slice(0,8);
     addressSearchCache.set(cacheKey,{addresses,expiresAt:Date.now()+5*60*1000});
@@ -908,7 +909,9 @@ app.post('/api/crew/:id/status', needLogin, needOperational, (req,res)=>{
     c.intervention=String(req.body.intervention||'Intervention');
     c.interventionAddress=String(req.body.address||'').trim().slice(0,220);
     const location=normalizeInterventionLocation(req.body.location);
-    if(c.interventionAddress && location) c.interventionLocation=location;
+    if(c.interventionAddress && location && req.body.location.cityCode===CHALON_CITY_CODE){
+      c.interventionLocation={...location,cityCode:CHALON_CITY_CODE};
+    }
     c.interventionCode=String(req.body.code||'').trim().toUpperCase();
     c.interventionSource=String(req.body.source||'nature');
     c.eventId=String(req.body.eventId||'');

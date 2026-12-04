@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
+const { createServer } = require('node:http');
 const { spawn } = require('node:child_process');
 const bcrypt = require('bcryptjs');
 const { createHash } = require('node:crypto');
@@ -37,13 +38,27 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
   const port = reservation.address().port;
   await new Promise(resolve => reservation.close(resolve));
+  const geocodingQueries = [];
+  const geocoder = createServer((req, res) => {
+    const query = new URL(req.url, 'http://localhost').searchParams;
+    geocodingQueries.push(query);
+    const features = [
+      { properties: { label: '3 Rue du Test 71100 Saint-Rémy', citycode: '71475' }, geometry: { coordinates: [4.835, 46.767] } },
+      { properties: { label: '3 Rue du Test 71100 Chalon-sur-Saône', citycode: '71076' }, geometry: { coordinates: [4.854, 46.781] } }
+    ];
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ features: query.get('q') === 'Saint-Rémy' ? [features[0]] : features }));
+  });
+  await new Promise(resolve => geocoder.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => geocoder.close(resolve)));
   const child = spawn(process.execPath, ['server.js'], { cwd: root, env: {
     ...process.env, NODE_ENV: 'development', RENDER: 'false', PORT: String(port),
     SESSION_SECRET: 'isolated-integration-test-not-production-2026',
     PORTAL_ADMIN_LOGIN: 'sso', PORTAL_ADMIN_PASSWORD: 'technical-integration-only',
     PHENIX_DATA_FILE: path.join(directory, 'data.json'), CENTRAL_ADMIN_DATA_FILE: path.join(directory, 'admin.json'),
     SYRIUS_DATA_FILE: path.join(directory, 'syrius.json'), PORTAL_DATA_DIR: directory,
-    ATLAS_DATA_DIR: directory, ARRETES_DATA_DIR: path.join(directory, 'arretes'), AUTO_REFRESH_STREETS: 'false'
+    ATLAS_DATA_DIR: directory, ARRETES_DATA_DIR: path.join(directory, 'arretes'), AUTO_REFRESH_STREETS: 'false',
+    BAN_GEOCODING_URL: `http://127.0.0.1:${geocoder.address().port}/search`
   }, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   t.after(async () => {
@@ -189,6 +204,18 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
   const status = await fetch(`${origin}/api/status`, { headers: { cookie } });
   const sessionStatus = await status.json();
   assert.equal(sessionStatus.user.id, 'integration-admin');
+  await t.test('La recherche d’adresses exclut les autres communes, même avec le même code postal', async () => {
+    const search = async q => {
+      const response = await fetch(`${origin}/api/addresses?${new URLSearchParams({ q })}`, { headers: { cookie } });
+      assert.equal(response.status, 200);
+      return (await response.json()).addresses;
+    };
+    const results = await search('Rue du Test');
+    assert.deepEqual(results.map(item => item.label), ['3 Rue du Test 71100 Chalon-sur-Saône']);
+    assert.equal(results[0].location.cityCode, '71076');
+    assert.deepEqual(await search('Saint-Rémy'), []);
+    assert.deepEqual(geocodingQueries.map(query => query.get('citycode')), ['71076', '71076']);
+  });
   await t.test('La position d’intervention est conservée pendant INDISPO et effacée au retour DISPO', async () => {
     const headers = { cookie, 'content-type': 'application/json', 'x-csrf-token': sessionStatus.csrfToken };
     const post = (url, body) => fetch(origin + url, { method: 'POST', headers, body: JSON.stringify(body) });
@@ -198,11 +225,13 @@ test('Intégration avec le serveur PHENIX, le portail ARGOS et l’administratio
     };
     assert.equal((await post('/api/crew', { crew: { callsign: 'CARTO-TEST' } })).status, 200);
     const crewUrl = `/api/crew/${(await getCrew()).id}/status`;
-    const location = { lat: 46.781, lng: 4.854 };
+    const location = { lat: 46.781, lng: 4.854, cityCode: '71076' };
     const address = '3 Boulevard de la République 71100 Chalon-sur-Saône';
     assert.equal((await post(crewUrl, { status: 'INDISPO', address, location })).status, 200);
     assert.deepEqual((await getCrew()).interventionLocation, location);
-    assert.equal((await post(crewUrl, { status: 'INDISPO', address, location: { lat: 95, lng: 4 } })).status, 200);
+    assert.equal((await post(crewUrl, { status: 'INDISPO', address, location: { ...location, cityCode: '71475' } })).status, 200);
+    assert.equal((await getCrew()).interventionLocation, undefined);
+    assert.equal((await post(crewUrl, { status: 'INDISPO', address, location: { ...location, lat: 95 } })).status, 200);
     assert.equal((await getCrew()).interventionLocation, undefined);
     assert.equal((await getCrew()).interventionAddress, address);
     assert.equal((await post(crewUrl, { status: 'INDISPO', address, location })).status, 200);

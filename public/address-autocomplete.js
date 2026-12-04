@@ -61,7 +61,7 @@
         const status = document.createElement('div');
         status.className = 'addressSearchState';
         status.setAttribute('role', 'status');
-        status.textContent = message || 'Aucune adresse trouvée.';
+        status.textContent = message || 'Aucune adresse trouvée à Chalon-sur-Saône.';
         rows.push(status);
       }
       list.replaceChildren(...rows);

@@ -10,7 +10,7 @@
         <form id="crewMapSearch" role="search" aria-label="Rechercher une adresse sur la carte">
           <div class="addressAutocomplete">
             <input id="crewMapAddress" type="search" role="combobox" autocomplete="off" maxlength="190"
-              placeholder="Rechercher une adresse…" aria-label="Adresse à rechercher" aria-autocomplete="list"
+              placeholder="Adresse à Chalon-sur-Saône…" aria-label="Adresse à rechercher à Chalon-sur-Saône" aria-autocomplete="list"
               aria-controls="crewMapSuggestions" aria-expanded="false">
             <div id="crewMapSuggestions" class="addressSuggestions hidden" role="listbox" aria-label="Suggestions d’adresse"></div>
           </div>
@@ -167,7 +167,8 @@
     unresolvedCount = 0;
     for (const crew of S.crews || []) {
       if (crew.status !== 'INDISPO' || !crew.interventionAddress) continue;
-      const result = crew.interventionLocation ? { location: crew.interventionLocation } : resolveAddress(crew.interventionAddress);
+      const location = crew.interventionLocation;
+      const result = location?.cityCode === '71076' ? { location } : resolveAddress(crew.interventionAddress);
       if (!result.location) {
         if (!result.pending) unresolvedCount++;
         continue;
