@@ -10,3 +10,7 @@
 body.lightMode .addressSuggestions{background:#fff;border-color:#79a8e8;box-shadow:0 16px 35px #163b5a2c}
 body.lightMode .addressSuggestion{color:#1f2937}
 body.lightMode .addressSuggestion:hover,body.lightMode .addressSuggestion.active{background:#e7f0ff}
+.interventionAddressFields{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+.interventionAddressFields label{display:block;margin-bottom:6px}
+.interventionAddressFields input{min-width:0}
+.addressSuggestion{cursor:pointer}
