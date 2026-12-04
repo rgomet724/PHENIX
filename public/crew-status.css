@@ -1,19 +1,41 @@
-/* PÉGASE 2 — états opérationnels, contraste identique jour/nuit. */
+/* PÉGASE 2 — états opérationnels. */
 #app #dash {
-  --crew-available: #00813b;
-  --crew-unavailable: #d00020;
-  --crew-green-edge: #39ef80;
-  --crew-red-edge: #ff8290;
-  --crew-status-ink: #fff;
+  --crew-available: #1d312a;
+  --crew-unavailable: #38282d;
+  --crew-green-edge: #7ca991;
+  --crew-red-edge: #be8990;
+  --crew-green-badge: #304c3f;
+  --crew-red-badge: #553b42;
+  --crew-green-ink: #d3ebdd;
+  --crew-red-ink: #f3d9dd;
+  --crew-status-ink: #edf2f5;
+  --crew-row-divider: #ffffff19;
+  --crew-control-outline: #ffffff4d;
+  --crew-focus: #b6d6ff;
+}
+body.lightMode #app #dash {
+  --crew-available: #e7efe9;
+  --crew-unavailable: #f2e7e8;
+  --crew-green-edge: #507e66;
+  --crew-red-edge: #a05e66;
+  --crew-green-badge: #d4e5da;
+  --crew-red-badge: #ebd7da;
+  --crew-green-ink: #204a37;
+  --crew-red-ink: #723641;
+  --crew-status-ink: #233242;
+  --crew-row-divider: #15284020;
+  --crew-control-outline: #15284030;
+  --crew-focus: #215694;
 }
 
-/* Aplats opaques sur toute la ligne et sur les cartes murales. */
 body #app #dash #crewRows tr.dispo,
 body #app #dash .wallCrewDispo,
 body #app #dash .card.green,
 body #app #dash .wallStat.wallGreen {
   --crew-state-bg: var(--crew-available);
   --crew-state-edge: var(--crew-green-edge);
+  --crew-state-badge: var(--crew-green-badge);
+  --crew-state-ink: var(--crew-green-ink);
 }
 body #app #dash #crewRows tr.indispo,
 body #app #dash .wallCrewIndispo,
@@ -21,6 +43,8 @@ body #app #dash .card.red,
 body #app #dash .wallStat.wallRed {
   --crew-state-bg: var(--crew-unavailable);
   --crew-state-edge: var(--crew-red-edge);
+  --crew-state-badge: var(--crew-red-badge);
+  --crew-state-ink: var(--crew-red-ink);
 }
 body #app #dash #crewRows tr:is(.dispo,.indispo),
 body #app #dash .wallCrew:is(.wallCrewDispo,.wallCrewIndispo),
@@ -29,55 +53,63 @@ body #app #dash .wallStat:is(.wallGreen,.wallRed) {
   background: var(--crew-state-bg) !important;
   color: var(--crew-status-ink) !important;
   border-color: var(--crew-state-edge) !important;
-  box-shadow: inset 6px 0 0 var(--crew-state-edge);
+  box-shadow: inset 5px 0 0 var(--crew-state-edge);
 }
 body #app #dash #crewRows tr:is(.dispo,.indispo):hover {
   background: var(--crew-state-bg) !important;
   filter: none;
-  box-shadow: inset 6px 0 0 var(--crew-state-edge), inset 0 0 0 2px #ffffff80;
+  box-shadow: inset 5px 0 0 var(--crew-state-edge), inset 0 0 0 1px var(--crew-state-edge);
 }
 body #app #dash #crewRows tr:is(.dispo,.indispo) td {
   background: transparent !important;
   color: var(--crew-status-ink) !important;
-  border-bottom-color: #ffffff55 !important;
+  border-bottom-color: var(--crew-row-divider) !important;
 }
 body #app #dash #crewRows tr:is(.dispo,.indispo) td::before,
 body #app #dash #crewRows tr:is(.dispo,.indispo) .mut,
 body #app #dash #crewRows tr:is(.dispo,.indispo) .crewInterventionAddress,
-body #app #dash #crewRows tr:is(.dispo,.indispo) .crewInterventionAddress::before,
 body #app #dash .wallCrew .wallCrewBottom,
 body #app #dash .wallCrew .crewInterventionAddress {
   color: var(--crew-status-ink) !important;
 }
+body #app #dash #crewRows .crewInterventionAddress::before {
+  color: var(--crew-state-edge);
+}
 body #app #dash #crewRows tr:is(.dispo,.indispo) td:nth-child(2) .pill,
 body #app #dash .wallCrew .wallCrewTop span {
   display: inline-block;
-  background: #fff !important;
-  color: var(--crew-state-bg) !important;
-  border: 1px solid #fff !important;
+  background: var(--crew-state-badge) !important;
+  color: var(--crew-state-ink) !important;
+  border: 1px solid var(--crew-state-edge) !important;
   box-shadow: none !important;
-  font-weight: 850 !important;
+  font-weight: 750 !important;
   font-size: 13px !important;
   line-height: 1.2 !important;
-  padding: 5px 10px !important;
+  padding: 4px 8px !important;
   border-radius: 6px;
   opacity: 1;
 }
-body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b {
-  background: #14263a;
-  border-radius: 4px;
-  padding: 2px 4px;
-}
-body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b:first-child { color: #86efac; }
-body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b:last-child { color: #fda4af; }
-body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly span { color: #fff; }
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b:first-child { color: var(--crew-green-ink); }
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly b:last-child { color: var(--crew-red-ink); }
+body #app #dash #crewRows tr:is(.dispo,.indispo) .vacationOnly span { color: var(--crew-status-ink); }
 
-/* Les boutons d'action conservent leurs couleurs et se détachent du fond. */
-body #app #dash #crewRows tr:is(.dispo,.indispo) button {
-  outline: 1px solid #ffffffa6;
+body #app #dash #crewRows button {
+  outline: 1px solid var(--crew-control-outline);
   outline-offset: -1px;
 }
-body #app #dash #crewRows tr:is(.dispo,.indispo) button:focus-visible {
-  outline: 3px solid #fff;
+body #app #dash #crewRows button.ok {
+  background: var(--crew-green-badge) !important;
+  color: var(--crew-green-ink) !important;
+  border: 1px solid var(--crew-green-edge);
+  text-shadow: none !important;
+}
+body #app #dash #crewRows button.danger {
+  background: var(--crew-red-badge) !important;
+  color: var(--crew-red-ink) !important;
+  border: 1px solid var(--crew-red-edge);
+  text-shadow: none !important;
+}
+body #app #dash #crewRows button:focus-visible {
+  outline: 3px solid var(--crew-focus);
   outline-offset: 2px;
 }

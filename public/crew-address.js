@@ -11,7 +11,7 @@
       <div>
         <label for="indispoAddress">Adresse de l’intervention</label>
         <input id="indispoAddress" type="search" role="combobox" autocomplete="off" maxlength="190"
-          placeholder="Rue, commune…" aria-autocomplete="list" aria-controls="indispoAddressSuggestions" aria-expanded="false">
+          placeholder="Rue à Chalon-sur-Saône…" aria-autocomplete="list" aria-controls="indispoAddressSuggestions" aria-expanded="false">
       </div>
       <div>
         <label for="indispoStreetNumber">N°</label>
