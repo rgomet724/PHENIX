@@ -191,18 +191,38 @@
         markers.set(key, entry);
         newPoint = group.location;
       }
-      const lines = group.crews.map(crew => `${crew.callsign} · ${crew.intervention}\n${crew.interventionAddress}`);
-      const signature = JSON.stringify(lines);
+      const popupWidth = Math.max(180, Math.min(600, canvas.clientWidth - 72));
+      const currentPopup = entry.marker.getPopup();
+      if (currentPopup && currentPopup.options.maxWidth !== popupWidth) {
+        currentPopup.options.minWidth = popupWidth;
+        currentPopup.options.maxWidth = popupWidth;
+        currentPopup.update();
+      }
+      const signature = JSON.stringify(group.crews.map(crew => [crew.callsign, crew.intervention, crew.interventionAddress]));
       if (entry.content === signature) continue;
       entry.content = signature;
       const popup = document.createElement('div');
       popup.className = 'crewMapPopup';
-      for (const line of lines) {
-        const row = document.createElement('p');
-        row.textContent = line;
+      for (const crew of group.crews) {
+        const row = document.createElement('div');
+        row.className = 'crewMapPopupRow';
+        for (const [tag, className, value] of [
+          ['strong', 'crewMapPopupCallsign', crew.callsign],
+          ['span', 'crewMapPopupIntervention', crew.intervention],
+          ['span', 'crewMapPopupAddress', crew.interventionAddress]
+        ]) {
+          const field = document.createElement(tag);
+          field.className = className;
+          field.textContent = value || '';
+          row.append(field);
+        }
         popup.append(row);
       }
-      entry.marker.bindPopup(popup);
+      if (currentPopup) entry.marker.setPopupContent(popup);
+      else entry.marker.bindPopup(popup, {
+        className: 'crewMapLeafletPopup', minWidth: popupWidth, maxWidth: popupWidth,
+        autoPanPaddingTopLeft: [12, 76], autoPanPaddingBottomRight: [12, 12]
+      });
       entry.marker.getElement().setAttribute('aria-label', group.crews.map(crew => crew.callsign).join(', '));
     }
     if (fitOnOpen && groups.size) {

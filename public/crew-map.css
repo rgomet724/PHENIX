@@ -67,6 +67,7 @@
 .crewMapLayers button[aria-pressed="true"] { background: #1956a2; color: #fff; border-color: #347bcd; }
 .crewMapCanvas {
   position: relative;
+  container-type: inline-size;
   z-index: 0;
   flex: 1;
   min-height: 0;
@@ -97,7 +98,36 @@
   mix-blend-mode: screen;
   pointer-events: none;
 }
-.crewMapPopup p { white-space: pre-line; }
+.crewMapLeafletPopup .leaflet-popup-content-wrapper,
+.crewMapLeafletPopup .leaflet-popup-tip {
+  background: var(--p);
+  color: var(--t);
+}
+.crewMapLeafletPopup .leaflet-popup-content-wrapper {
+  border: 1px solid var(--l);
+  border-radius: 12px;
+}
+.crewMapLeafletPopup .leaflet-popup-content { margin: 16px 30px 16px 16px; }
+.crewMapLeafletPopup a.leaflet-popup-close-button { color: var(--m); }
+.crewMapLeafletPopup a.leaflet-popup-close-button:hover { color: var(--t); }
+.crewMapPopupRow {
+  display: grid;
+  grid-template-columns: max-content minmax(80px, .8fr) minmax(0, 1.4fr);
+  gap: 14px;
+  align-items: start;
+  font: 13px/1.45 Arial, Helvetica, sans-serif;
+}
+.crewMapPopupRow + .crewMapPopupRow {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--l);
+}
+.crewMapPopupCallsign { white-space: nowrap; }
+.crewMapPopupIntervention, .crewMapPopupAddress { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 520px) {
+  .crewMapPopupRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; }
+  .crewMapPopupAddress { grid-column: 1 / -1; }
+}
 @media (max-width: 900px) {
   .crewMapOpen #standardDashboard .dashTableWrap { max-height: 31dvh !important; overflow: auto !important; }
 }
