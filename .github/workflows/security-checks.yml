@@ -28,8 +28,8 @@ jobs:
           node --check browser-security.js
           node --check portal-router.js
           node --check portail/app.js
-      - name: Browser security tests
-        run: node --test test/browser-security.test.js
+      - name: Browser security and cartography tests
+        run: node --test test/browser-security.test.js test/crew-map.test.js
       - name: Atlas regression tests
         run: npm run test:atlas
       - name: Dashboard regression tests
