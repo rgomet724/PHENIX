@@ -10,7 +10,6 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { mountApplicationPages } = require('./app-navigation');
-const { canUseCic, mountCic } = require('./cic-router');
 const {
   appAccess,
   loadAdminConfig,
@@ -483,7 +482,6 @@ app.use('/api', (req,res,next)=>{
 });
 
 mountApplicationPages(app);
-mountCic(app, { dataDir: DB_DIR, needLogin, current });
 
 app.get('/api/status', (req,res)=>{
   const d=load();
@@ -626,7 +624,6 @@ app.get('/api/data', needLogin, (req,res)=>{
   res.json({
     user:safe(u),
     csrfToken:req.session.csrfToken,
-    canUseCic:canUseCic(u),
     agents:d.agents,
     callsigns:d.callsigns,
     interventions:d.interventions,

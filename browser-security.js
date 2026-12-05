@@ -46,7 +46,6 @@ function isPortalPage(pathname) {
     pathname === '/portail/index.html' ||
     pathname === '/portail/administration' ||
     pathname.startsWith('/portail/administration/') ||
-    pathname === '/cic' || pathname.startsWith('/cic/') ||
     pathname === '/dashboard' || pathname.startsWith('/dashboard/');
 }
 
