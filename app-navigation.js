@@ -45,7 +45,10 @@ function normalizePortalApp(item) {
 
 function mountApplicationPages(app) {
   const publicDir = path.join(__dirname, 'public');
-  const sourceIndex = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const sourceIndex = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')
+    .replace('<button id="argosPortalBtn"', `<button id="cicBtn" type="button" class="hidden" onclick="window.location.href='/cic/'">CIC – PÉGASE 3</button><button id="argosPortalBtn"`)
+    .replace('function applyRoleNavigation(){', `function applyRoleNavigation(){
+      $('cicBtn')?.classList.toggle('hidden', !S.canUseCic);`);
   const withArgosLogin = sourceIndex.replace(
     /(<button\b[^>]*\bid="cardLoginOption"[^>]*>[\s\S]*?<\/button>)/,
     `$1
