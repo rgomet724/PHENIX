@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIC – PÉGASE 3</title>
+  <link rel="icon" href="/phenix/favicon.png">
+  <link rel="stylesheet" href="/cic/assets/styles.css">
+  <script src="/cic/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/phenix/" aria-label="Retour à PÉGASE 2">
+        <img src="/phenix/logo.png" width="48" height="48" alt="">
+        <span><strong>CIC – PÉGASE 3</strong><small>Centre d’information et de commandement</small></span>
+      </a>
+      <div class="top-actions">
+        <span id="agent"></span>
+        <button id="theme" class="header-button" type="button" aria-pressed="false">Mode nuit</button>
+        <a class="header-button" href="/phenix/">PÉGASE 2</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="access" class="panel access" aria-label="Accès au CIC" aria-live="polite">
+      <p id="access-message">Vérification de la session…</p>
+      <a id="sign-in" class="button primary" href="/phenix/" target="_blank" rel="noopener" hidden>Se connecter à PÉGASE</a>
+      <button id="retry" class="button" type="button" hidden>Réessayer</button>
+    </section>
+
+    <div id="workspace" hidden>
+      <div class="page-heading">
+        <h1>Réception des appels</h1>
+        <a class="button" href="https://www.logipolweb.fr/modules/registres/appels/afficheAppel.jsp?id=new" target="_blank" rel="noopener">Ouvrir LogipolWeb</a>
+      </div>
+
+      <div class="workspace">
+        <section class="panel" aria-labelledby="call-title">
+          <div class="panel-heading">
+            <h2 id="call-title">Nouvel appel</h2>
+            <span class="timestamp" id="received">Heure de réception à la saisie</span>
+          </div>
+          <form id="call-form" autocomplete="off">
+            <div class="field-grid">
+              <label>Requérant<input name="caller" maxlength="160"></label>
+              <label>Numéro de téléphone<input name="phone" type="tel" maxlength="40"></label>
+              <label>Adresse de l’appel<input name="callerAddress" maxlength="300"></label>
+              <label>Lieu des faits<input name="incidentAddress" maxlength="300"></label>
+            </div>
+            <label>Exposé<textarea name="narrative" rows="7" maxlength="6000" required></textarea></label>
+            <div class="form-actions">
+              <button id="validate" type="submit" class="button primary">Valider l’appel</button>
+              <a id="renew" class="button" href="/phenix/" target="_blank" rel="noopener" hidden>Renouveler la session PÉGASE</a>
+            </div>
+            <p id="form-status" class="form-status" role="status" hidden></p>
+          </form>
+        </section>
+
+        <section class="panel journal" aria-labelledby="journal-title">
+          <div class="panel-heading"><h2 id="journal-title">Journal CIC</h2></div>
+          <p id="journal-empty" class="muted">Aucun appel enregistré.</p>
+          <ul id="journal-list" class="journal-list"></ul>
+          <button id="older" type="button" class="button older" hidden>Appels précédents</button>
+          <p id="journal-status" class="muted" role="status" hidden></p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
