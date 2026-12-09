@@ -161,14 +161,28 @@
     return window.L.marker(location, { icon, riseOnHover: true }).addTo(map);
   }
 
+  function savedLocation(crew) {
+    const location = crew.interventionLocation;
+    if (!location || !Number.isFinite(location.lat) || !Number.isFinite(location.lng) ||
+        Math.abs(location.lat) > 85.051129 || Math.abs(location.lng) > 180) return null;
+    if (location.cityCode === '71076') return location;
+    if (location.cityCode != null && location.cityCode !== '') return null;
+
+    // Les premières positions enregistrées ne contenaient pas le code commune.
+    // Leur libellé BAN complet permet de conserver celles de Chalon sans réseau.
+    const address = crew.interventionAddress.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return /(?:^| )71100 chalon sur saone$/.test(address) ? location : null;
+  }
+
   function renderInterventions() {
     if (!map || panel.hidden || !canvas.clientWidth) return;
     const groups = new Map();
     unresolvedCount = 0;
     for (const crew of S.crews || []) {
       if (crew.status !== 'INDISPO' || !crew.interventionAddress) continue;
-      const location = crew.interventionLocation;
-      const result = location?.cityCode === '71076' ? { location } : resolveAddress(crew.interventionAddress);
+      const location = savedLocation(crew);
+      const result = location ? { location } : resolveAddress(crew.interventionAddress);
       if (!result.location) {
         if (!result.pending) unresolvedCount++;
         continue;
