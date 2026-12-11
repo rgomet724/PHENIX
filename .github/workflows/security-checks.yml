@@ -33,7 +33,7 @@ jobs:
           node --check portail/announcements.js
           node --check portail/administration/app.js
       - name: Portal, browser security and cartography tests
-        run: node --test test/portal-announcements.test.js test/portal-catalog.test.js test/app-navigation.test.js test/browser-security.test.js test/crew-map.test.js
+        run: node --test test/portal-announcements.test.js test/portal-login.test.js test/portal-catalog.test.js test/app-navigation.test.js test/browser-security.test.js test/crew-map.test.js
       - name: Atlas regression tests
         run: npm run test:atlas
       - name: Dashboard regression tests
