@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="light">
   <title>Administration centrale — ARGOS</title>
   <link rel="stylesheet" href="/portail/administration/styles.css">
+  <link rel="stylesheet" href="/portail/announcements.css">
+  <script src="/portail/announcements.js" defer></script>
   <script src="/portail/administration/app.js" defer></script>
   <script src="/portail/administration/interventions.js" defer></script>
   <script src="/security-badge.js" defer></script>
@@ -33,6 +35,7 @@
         <button class="nav-item" data-view="notifications"><span>🔔</span>Sons et notifications</button>
         <button class="nav-item" data-view="access"><span>🔐</span>Accès et rôles</button>
         <button class="nav-item" data-view="apps"><span>▦</span>Applications</button>
+        <button class="nav-item" data-view="announcements"><span>⚑</span>Annonces ARGOS</button>
         <button class="nav-item" data-view="appearance"><span>◉</span>Apparence</button>
         <button class="nav-item" data-view="history"><span>↺</span>Historique</button>
         <button class="nav-item" data-view="security"><span>⚙</span>Sécurité</button>
@@ -69,6 +72,7 @@
               <button class="quick-button" data-go="users"><b>＋ Créer un utilisateur</b><span>Nom, identifiant et mot de passe</span></button>
               <button class="quick-button" data-go="access"><b>🔐 Modifier des accès</b><span>Autoriser une application ou changer un rôle</span></button>
               <button class="quick-button" data-go="appearance"><b>◉ Personnaliser une application</b><span>Logo, couleurs, fond et icône d’onglet</span></button>
+              <button class="quick-button" data-go="announcements"><b>⚑ Rédiger une annonce</b><span>Encadré sur l’accueil ARGOS</span></button>
             </div>
           </article>
         </div>
@@ -167,6 +171,40 @@
             <div class="panel-heading"><div><h2>Catégories</h2><p>Classement des tuiles du portail.</p></div><button id="newCategoryBtn" class="button small secondary" type="button">＋ Ajouter</button></div>
             <div id="categoryList" class="managed-list compact"></div>
           </article>
+        </div>
+      </section>
+
+      <section class="view hidden" data-view-panel="announcements">
+        <div class="page-heading">
+          <div><p class="eyebrow">PORTAIL ARGOS</p><h1>Annonces ARGOS</h1><p>Les annonces actives sont visibles avant et après connexion.</p></div>
+          <button id="newAnnouncementBtn" class="button primary" type="button">＋ Nouvelle annonce</button>
+        </div>
+        <div class="two-columns announcement-admin-layout">
+          <form id="announcementForm" class="panel form-panel">
+            <div class="panel-heading"><h2 id="announcementFormTitle">Nouvelle annonce</h2></div>
+            <input id="announcementId" type="hidden">
+            <label class="field"><span>Titre</span><input id="announcementTitle" maxlength="120" value="ATTENTION" required></label>
+            <label class="field"><span>Sous-titre (facultatif)</span><input id="announcementSubtitle" maxlength="200"></label>
+            <label class="field"><span>Texte</span><textarea id="announcementText" rows="8" maxlength="5000" required></textarea></label>
+            <label class="field"><span>Ordre d’affichage</span><input id="announcementOrder" type="number" min="-10000" max="10000" step="1" value="10" required></label>
+            <label class="check-row"><input id="announcementEnabled" type="checkbox"> Afficher sur ARGOS</label>
+            <p id="announcementError" class="form-error" role="alert"></p>
+            <div class="form-footer">
+              <button id="cancelAnnouncementBtn" class="button secondary" type="button">Annuler</button>
+              <button id="saveAnnouncementBtn" class="button primary" type="submit">Enregistrer</button>
+            </div>
+          </form>
+          <div class="announcement-admin-side">
+            <article class="panel">
+              <div class="panel-heading"><h2>Aperçu</h2></div>
+              <div id="announcementPreview" hidden></div>
+              <p id="announcementPreviewEmpty" class="muted">Saisissez le texte de l’annonce.</p>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><h2>Annonces enregistrées</h2><p id="announcementCount"></p></div></div>
+              <div id="announcementList" class="managed-list"></div>
+            </article>
+          </div>
         </div>
       </section>
 

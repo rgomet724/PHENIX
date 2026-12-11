@@ -8,6 +8,8 @@
   <title>Portail ARGOS</title>
   <link rel="icon" href="/portail/logo-pm.png">
   <link rel="stylesheet" href="/portail/styles.css">
+  <link rel="stylesheet" href="/portail/announcements.css">
+  <script src="/portail/announcements.js" defer></script>
   <script src="/portail/app.js" defer></script>
   <script src="/security-badge.js" defer></script>
 </head>
@@ -17,16 +19,15 @@
       <header class="login-brand">
         <img src="/portail/logo-pm.png" alt="Police Municipale">
         <div>
-          <p class="eyebrow">Espace professionnel</p>
           <h1>Portail ARGOS</h1>
           <p class="brand-subtitle">Police Municipale · Chalon-sur-Saône</p>
         </div>
       </header>
-      <div class="notice-bar"><span class="status-dot" aria-hidden="true"></span>Accès réservé aux utilisateurs autorisés</div>
+      <div id="loginAnnouncements" hidden></div>
       <section id="loginCard" class="login-card" aria-labelledby="loginTitle">
         <div class="login-card-heading">
           <span class="lock-mark" aria-hidden="true">●</span>
-          <div><h2 id="loginTitle">Connexion à ARGOS</h2><p>Identifiez-vous pour accéder à vos applications.</p></div>
+          <div><h2 id="loginTitle">Connexion à ARGOS</h2></div>
         </div>
         <form id="loginForm" class="login-form">
           <label for="loginInput">Identifiant</label>
@@ -59,7 +60,6 @@
           <button id="cancelChange" class="forgot-password-button" type="button">Annuler</button>
         </form>
       </section>
-      <footer class="login-footer">Portail ARGOS · Police Municipale de Chalon-sur-Saône</footer>
     </div>
   </main>
 
@@ -69,7 +69,6 @@
         <div class="portal-identity">
           <img src="/portail/logo-pm.png" alt="Police Municipale">
           <div>
-            <p class="eyebrow">Espace professionnel</p>
             <h1>Portail ARGOS</h1>
             <p>Police Municipale · Chalon-sur-Saône</p>
           </div>
@@ -95,13 +94,9 @@
       <p id="phenixSsoNotice" class="form-error hidden" role="alert">
         <span id="phenixSsoError"></span> <a href="/phenix/">Revenir à la connexion PHENIX</a>
       </p>
-      <div class="welcome-strip">
-        <div><strong>Bienvenue, <span id="welcomeName"></span></strong><span>Sélectionnez une application pour l’ouvrir.</span></div>
-        <span class="secure-chip">● Accès sécurisé</span>
-      </div>
+      <div id="portalAnnouncements" hidden></div>
       <div id="categoriesRoot" aria-live="polite"></div>
     </main>
-    <footer class="portal-footer">Portail ARGOS · Police Municipale de Chalon-sur-Saône</footer>
   </div>
 
   <div id="adminModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminTitle">

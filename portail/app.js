@@ -10,7 +10,8 @@ const state = {
   apps: [],
   users: [],
   passwordMinLength: null,
-  appearance: null
+  appearance: null,
+  announcements: []
 };
 
 const el = id => document.getElementById(id);
@@ -102,7 +103,6 @@ function showPortal() {
   el('loginView').classList.add('hidden');
   el('portalView').classList.remove('hidden');
   el('userDisplayName').textContent = state.user.name;
-  el('welcomeName').textContent = state.user.name;
   el('userRoleBadge').textContent = state.user.role === 'admin' ? 'Administrateur' : 'Utilisateur';
   const centralAdmin = state.user.source === 'Render' || state.user.phenixRole === 'admin';
   el('adminOpenBtn').classList.toggle('hidden', !centralAdmin);
@@ -133,9 +133,12 @@ function appCard(app) {
   copy.className = 'app-copy';
   const title = document.createElement('h3');
   title.textContent = app.name;
-  const desc = document.createElement('p');
-  desc.textContent = app.description || 'Ouvrir l’application';
-  copy.append(title, desc);
+  copy.append(title);
+  if (app.description) {
+    const desc = document.createElement('p');
+    desc.textContent = app.description;
+    copy.append(desc);
+  }
 
   const arrow = document.createElement('span');
   arrow.className = 'app-arrow';
@@ -213,6 +216,7 @@ function applyAppearance() {
 }
 
 async function initialize() {
+  loadAnnouncements();
   try {
     const me = await api('/portail/api/me');
     if (!me.user) return showLogin();
@@ -221,6 +225,16 @@ async function initialize() {
     console.error(err);
     showLogin();
   }
+}
+
+async function loadAnnouncements() {
+  try {
+    const data = await api('/portail/administration/api/public/portal-announcements');
+    state.announcements = data.announcements || [];
+    for (const id of ['loginAnnouncements', 'portalAnnouncements']) {
+      ArgosAnnouncements.render(el(id), state.announcements);
+    }
+  } catch (error) { console.error('Chargement des annonces ARGOS impossible', error); }
 }
 
 async function login(event) {

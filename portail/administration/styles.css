@@ -18,3 +18,14 @@ main{min-width:0;padding:28px 34px 50px}.view{max-width:1500px;margin:0 auto}.lo
 
 /* Réglage de badge partagé dans les paramètres administrateur. */
 .anssi-badge-toggle{margin-top:10px}.anssi-badge-toggle>span{display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer}.anssi-badge-toggle input[type=checkbox]{width:19px;min-width:19px;height:19px;min-height:19px;margin:0;padding:0;accent-color:var(--blue)}
+
+.announcement-admin-layout { align-items: start; }
+.announcement-admin-layout > * { min-width: 0; }
+.announcement-admin-side { display: grid; gap: 20px; min-width: 0; }
+#announcementForm { display: grid; gap: 14px; min-width: 0; }
+#announcementForm .form-footer { gap: 10px; }
+#announcementText { width: 100%; resize: vertical; font: inherit; line-height: 1.6; }
+#announcementPreview .announcement-carousel { margin-bottom: 0; padding: 22px; }
+#announcementList .managed-item { flex-wrap: wrap; }
+#announcementList .managed-item-main { min-width: 0; overflow-wrap: anywhere; }
+#announcementList .managed-item-actions { flex-wrap: wrap; }
