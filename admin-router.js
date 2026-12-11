@@ -333,6 +333,10 @@ function mountCentralAdmin(app, deps = {}) {
     res.json({ showAnssiBadge: loadAdminConfig().security.showAnssiBadge === true });
   });
 
+  router.get('/public/portal-announcements', (_req, res) => {
+    res.json({ announcements: loadAdminConfig().portalAnnouncements.filter(item => item.enabled && item.text) });
+  });
+
   router.get('/public/notification-sounds/:eventId', (req, res) => {
     const definition = NOTIFICATION_EVENTS.find(item => item.id === String(req.params.eventId || ''));
     if (!definition) return res.status(404).end();
@@ -354,6 +358,39 @@ function mountCentralAdmin(app, deps = {}) {
       csrfToken: req.centralCsrf,
       passwordMinLength: config.security.passwordMinLength
     });
+  });
+
+  router.get('/portal-announcements', (_req, res) => {
+    res.json({ announcements: loadAdminConfig().portalAnnouncements });
+  });
+
+  router.post('/portal-announcements', (req, res) => {
+    const body = req.body || {};
+    const config = loadAdminConfig(true);
+    const id = typeof body.id === 'string' ? body.id : '';
+    const existing = id ? config.portalAnnouncements.find(item => item.id === id) : null;
+    if (id && !existing) return res.status(404).json({ error: 'Annonce introuvable.' });
+    if (!existing && config.portalAnnouncements.length >= 20) return res.status(400).json({ error: 'Vous pouvez enregistrer jusqu’à 20 annonces.' });
+    for (const [field, max] of [['title', 120], ['subtitle', 200], ['text', 5000]]) {
+      if (typeof body[field] !== 'string' || body[field].length > max) return res.status(400).json({ error: `Le champ ${field} est invalide (${max} caractères maximum).` });
+    }
+    if (!body.title.trim() || !body.text.trim()) return res.status(400).json({ error: 'Le titre et le texte sont obligatoires.' });
+    const order = Number(body.order);
+    if (!Number.isInteger(order) || Math.abs(order) > 10000 || typeof body.enabled !== 'boolean') return res.status(400).json({ error: 'Ordre ou état de l’annonce invalide.' });
+    const announcement = { id: existing?.id || crypto.randomUUID(), title: body.title.trim(), subtitle: body.subtitle.trim(), text: body.text.trim(), enabled: body.enabled, order };
+    if (existing) Object.assign(existing, announcement);
+    else config.portalAnnouncements.push(announcement);
+    auditAndSave(config, req, existing ? 'Modification annonce ARGOS' : 'Création annonce ARGOS', announcement.title);
+    res.json({ ok: true, announcement, announcements: loadAdminConfig().portalAnnouncements });
+  });
+
+  router.delete('/portal-announcements/:id', (req, res) => {
+    const config = loadAdminConfig(true);
+    const announcement = config.portalAnnouncements.find(item => item.id === req.params.id);
+    if (!announcement) return res.status(404).json({ error: 'Annonce introuvable.' });
+    config.portalAnnouncements = config.portalAnnouncements.filter(item => item.id !== announcement.id);
+    auditAndSave(config, req, 'Suppression annonce ARGOS', announcement.title);
+    res.json({ ok: true, announcements: config.portalAnnouncements });
   });
 
   router.get('/notifications', (req, res) => {

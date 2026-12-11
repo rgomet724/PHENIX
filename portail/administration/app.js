@@ -2,7 +2,7 @@
 
 const API = '/portail/administration/api';
 const state = {
-  csrfToken: '', user: null, dashboard: null, users: [], passwordResets: [], notificationEvents: [], applications: [], categories: [], apps: [], appearance: {}, security: null,
+  csrfToken: '', user: null, dashboard: null, users: [], passwordResets: [], notificationEvents: [], applications: [], categories: [], apps: [], announcements: [], appearance: {}, security: null,
   view: 'dashboard', accessUserId: '', appearanceApp: 'phenix'
 };
 
@@ -84,8 +84,8 @@ async function initialize() {
 }
 
 async function loadEverything() {
-  const [dashboard, users, passwordResets, notifications, catalog, appearance, security] = await Promise.all([
-    api('/dashboard'), api('/users'), api('/password-resets'), api('/notifications'), api('/catalog'), api('/appearance'), api('/security')
+  const [dashboard, users, passwordResets, notifications, catalog, appearance, security, announcements] = await Promise.all([
+    api('/dashboard'), api('/users'), api('/password-resets'), api('/notifications'), api('/catalog'), api('/appearance'), api('/security'), api('/portal-announcements')
   ]);
   state.dashboard = dashboard;
   state.users = users.users || [];
@@ -96,12 +96,88 @@ async function loadEverything() {
   state.apps = catalog.apps || [];
   state.appearance = appearance.appearance || {};
   state.security = security;
+  state.announcements = announcements.announcements || [];
   if (!state.accessUserId || !state.users.some(user => user.id === state.accessUserId)) state.accessUserId = state.users[0]?.id || '';
   renderAll();
 }
 
 function renderAll() {
   renderDashboard(); renderUsers(); renderPasswordResets(); renderNotifications(); renderAccess(); renderApps(); renderAppearance(); renderSecurity();
+  renderAnnouncements();
+}
+
+function renderAnnouncements() {
+  $('announcementCount').textContent = `${state.announcements.length} / 20`;
+  $('announcementList').innerHTML = state.announcements.length ? state.announcements.map(item => `
+    <div class="managed-item">
+      <div class="managed-item-main"><strong>${escapeHtml(item.title)}</strong><small>${item.enabled ? 'Affichée' : 'Masquée'} · Ordre ${item.order}${item.subtitle ? ` · ${escapeHtml(item.subtitle)}` : ''}</small></div>
+      <div class="managed-item-actions">
+        <button class="link-button" type="button" data-action="edit-announcement" data-id="${escapeHtml(item.id)}">Modifier</button>
+        <button class="link-button" type="button" data-action="toggle-announcement" data-id="${escapeHtml(item.id)}">${item.enabled ? 'Masquer' : 'Afficher'}</button>
+        <button class="link-button danger" type="button" data-action="delete-announcement" data-id="${escapeHtml(item.id)}">Supprimer</button>
+      </div>
+    </div>`).join('') : '<p class="muted">Aucune annonce enregistrée.</p>';
+  updateAnnouncementPreview();
+}
+
+function editAnnouncement(item) {
+  $('announcementForm').reset();
+  $('announcementId').value = item?.id || '';
+  $('announcementTitle').value = item?.title || 'ATTENTION';
+  $('announcementSubtitle').value = item?.subtitle || '';
+  $('announcementText').value = item?.text || '';
+  $('announcementOrder').value = item?.order ?? Math.min(10000, Math.max(0, ...state.announcements.map(announcement => announcement.order)) + 10);
+  $('announcementEnabled').checked = item?.enabled === true;
+  $('announcementFormTitle').textContent = item ? 'Modifier l’annonce' : 'Nouvelle annonce';
+  $('announcementError').textContent = '';
+  updateAnnouncementPreview();
+  $('announcementTitle').focus();
+}
+
+function announcementFromForm() {
+  return {
+    id: $('announcementId').value,
+    title: $('announcementTitle').value.trim(),
+    subtitle: $('announcementSubtitle').value.trim(),
+    text: $('announcementText').value.trim(),
+    order: Number($('announcementOrder').value),
+    enabled: $('announcementEnabled').checked
+  };
+}
+
+function updateAnnouncementPreview() {
+  const item = announcementFromForm();
+  ArgosAnnouncements.render($('announcementPreview'), [{ ...item, enabled: true }]);
+  $('announcementPreviewEmpty').classList.toggle('hidden', Boolean(item.text));
+}
+
+async function saveAnnouncement(event) {
+  event.preventDefault();
+  const button = $('saveAnnouncementBtn');
+  $('announcementError').textContent = '';
+  button.disabled = true;
+  try {
+    const data = await api('/portal-announcements', { method: 'POST', body: JSON.stringify(announcementFromForm()) });
+    state.announcements = data.announcements;
+    editAnnouncement(); renderAnnouncements();
+    toast('Annonce enregistrée.');
+  } catch (error) { $('announcementError').textContent = error.message; }
+  finally { button.disabled = false; }
+}
+
+async function toggleAnnouncement(item) {
+  const data = await api('/portal-announcements', { method: 'POST', body: JSON.stringify({ ...item, enabled: !item.enabled }) });
+  state.announcements = data.announcements;
+  if ($('announcementId').value === item.id) $('announcementEnabled').checked = !item.enabled;
+  renderAnnouncements(); toast(item.enabled ? 'Annonce masquée.' : 'Annonce affichée.');
+}
+
+async function deleteAnnouncement(item) {
+  if (!confirm(`Supprimer l’annonce « ${item.title} » ?`)) return;
+  const data = await api(`/portal-announcements/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+  state.announcements = data.announcements;
+  if ($('announcementId').value === item.id) editAnnouncement();
+  renderAnnouncements(); toast('Annonce supprimée.');
 }
 
 function renderDashboard() {
@@ -578,7 +654,10 @@ async function handleAction(event) {
     'edit-app': () => appForm(state.apps.find(item => item.id === id)),
     'delete-app': () => deleteApp(state.apps.find(item => item.id === id)),
     'edit-category': () => categoryForm(state.categories.find(item => item.id === id)),
-    'delete-category': () => deleteCategory(state.categories.find(item => item.id === id))
+    'delete-category': () => deleteCategory(state.categories.find(item => item.id === id)),
+    'edit-announcement': () => editAnnouncement(state.announcements.find(item => item.id === id)),
+    'toggle-announcement': () => toggleAnnouncement(state.announcements.find(item => item.id === id)),
+    'delete-announcement': () => deleteAnnouncement(state.announcements.find(item => item.id === id))
   };
   try { await actions[button.dataset.action]?.(); } catch (error) { toast(error.message, true); }
 }
@@ -605,6 +684,11 @@ function bindEvents() {
   $('newCategoryBtn').addEventListener('click', () => categoryForm());
   $('appList').addEventListener('click', handleAction);
   $('categoryList').addEventListener('click', handleAction);
+  $('newAnnouncementBtn').addEventListener('click', () => editAnnouncement());
+  $('cancelAnnouncementBtn').addEventListener('click', () => editAnnouncement());
+  $('announcementForm').addEventListener('submit', saveAnnouncement);
+  $('announcementForm').addEventListener('input', updateAnnouncementPreview);
+  $('announcementList').addEventListener('click', handleAction);
   $('appearanceApp').addEventListener('change', event => { state.appearanceApp = event.target.value; renderAppearance(); });
   $('appearanceForm').addEventListener('submit', saveAppearance);
   ['appearanceTitle', 'appearanceSubtitle', 'primaryColor', 'accentColor', 'backgroundColor'].forEach(id => $(id).addEventListener('input', updateAppearancePreview));

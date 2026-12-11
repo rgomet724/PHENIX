@@ -111,6 +111,7 @@ function defaultData() {
     security: { passwordMinLength: 6, showAnssiBadge: true },
     userPolicies: {},
     appearance: JSON.parse(JSON.stringify(DEFAULT_APPEARANCE)),
+    portalAnnouncements: [],
     notifications: { events },
     audit: []
   };
@@ -127,6 +128,23 @@ function migrate(value) {
     ? data.security.showAnssiBadge
     : base.security.showAnssiBadge;
   data.userPolicies = data.userPolicies && typeof data.userPolicies === 'object' ? data.userPolicies : {};
+  const announcementIds = new Set();
+  data.portalAnnouncements = (Array.isArray(data.portalAnnouncements) ? data.portalAnnouncements : [])
+    .filter(item => {
+      if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id || announcementIds.has(item.id)) return false;
+      announcementIds.add(item.id);
+      return true;
+    })
+    .slice(0, 20)
+    .map(item => ({
+      id: item.id.slice(0, 80),
+      title: cleanText(item.title, 120, 'ATTENTION'),
+      subtitle: cleanText(item.subtitle, 200),
+      text: cleanText(item.text, 5000),
+      enabled: item.enabled === true,
+      order: Number.isFinite(Number(item.order)) ? Math.max(-10000, Math.min(10000, Math.trunc(Number(item.order)))) : 10
+    }))
+    .sort((a, b) => a.order - b.order);
   data.appearance = data.appearance && typeof data.appearance === 'object' ? data.appearance : {};
   for (const app of APPLICATIONS) {
     const defaults = DEFAULT_APPEARANCE[app.id];
