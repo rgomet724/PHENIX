@@ -72,6 +72,7 @@ function showLogin() {
   el('loginView').classList.remove('hidden');
   el('loginCard').classList.remove('hidden');
   el('passwordCard').classList.add('hidden');
+  el('loginAnnouncements').classList.remove('hidden');
   el('passwordForm').reset();
   el('passwordInput').value = '';
   el('loginError').textContent = '';
@@ -94,6 +95,7 @@ function showPasswordChange(login, currentPassword, minLength) {
   el('loginView').classList.remove('hidden');
   el('loginCard').classList.add('hidden');
   el('passwordCard').classList.remove('hidden');
+  el('loginAnnouncements').classList.add('hidden');
   el(currentPassword ? 'newPassword' : 'currentPassword').focus();
 }
 
@@ -186,7 +188,7 @@ async function loadPortal() {
   state.user = data.user;
   state.categories = data.categories || [];
   state.apps = data.apps || [];
-  state.appearance = data.appearance || null;
+  state.appearance = data.appearance || state.appearance;
   state.passwordMinLength = data.passwordMinLength;
   applyAppearance();
   renderPortal();
@@ -216,7 +218,8 @@ function applyAppearance() {
 }
 
 async function initialize() {
-  loadAnnouncements();
+  // L’apparence doit aussi être disponible lors d’une visite sans session.
+  const customizationReady = Promise.all([loadAppearance(), loadAnnouncements()]);
   try {
     const me = await api('/portail/api/me');
     if (!me.user) return showLogin();
@@ -224,16 +227,28 @@ async function initialize() {
   } catch (err) {
     console.error(err);
     showLogin();
+  } finally {
+    await customizationReady;
   }
+}
+
+async function loadAppearance() {
+  try {
+    const data = await api('/portail/administration/api/public/appearance/argos');
+    // Une réponse publique tardive ne remplace pas l’apparence plus récente
+    // éventuellement reçue entre-temps avec le catalogue authentifié.
+    if (data.appearance && !state.appearance) {
+      state.appearance = data.appearance;
+      applyAppearance();
+    }
+  } catch (error) { console.error('Chargement de l’apparence ARGOS impossible', error); }
 }
 
 async function loadAnnouncements() {
   try {
     const data = await api('/portail/administration/api/public/portal-announcements');
     state.announcements = data.announcements || [];
-    for (const id of ['loginAnnouncements', 'portalAnnouncements']) {
-      ArgosAnnouncements.render(el(id), state.announcements);
-    }
+    ArgosAnnouncements.render(el('loginAnnouncements'), state.announcements);
   } catch (error) { console.error('Chargement des annonces ARGOS impossible', error); }
 }
 
