@@ -3112,7 +3112,7 @@ body.lightMode .wallPanel,body.lightMode .wallStat{background:#fff!important}bod
   </div>
 </div>
 
-<div id="login" class="login"><div id="flashLogin" class="flashLogin hidden"><span class="flashIcon">📢</span><span id="flashLoginLabel" class="flashLabel">INFO :</span><span id="flashLoginText" class="flashText"></span></div><div class="box">
+<div id="login" class="login"><div class="box">
   <div class="brand"><img class="logo" src="/logo.png" alt="Police Municipale"><div><h1>PHENIX</h1><div class="tag">Plateforme Hiérarchisée des Engagements et des Interventions</div></div></div>
   <div id="setup" class="hidden"><h2>Première installation</h2><p class="mut">Crée le premier compte admin. Ensuite, seul l'admin créera les autres accès.</p><div class="field"><input id="suName" placeholder="Nom affiché admin"></div><div class="field"><input id="suLogin" placeholder="Identifiant admin"></div><div class="field"><input id="suPass" type="password" placeholder="Mot de passe admin"></div><button class="primary" onclick="setupAdmin()">Créer le premier admin</button></div>
   <div id="logbox"><h2>Connexion</h2>
@@ -3144,10 +3144,6 @@ body.lightMode .wallPanel,body.lightMode .wallStat{background:#fff!important}bod
     <button id="loginSubmitBtn" class="primary loginMainButton" onclick="login()">Se connecter</button>
   </div>
 <div class="forgotPasswordRow"><button type="button" class="forgotPasswordBtn" onclick="requestForgotPassword()">Mot de passe oublié ?</button></div>
-  <div class="loginSecurityNote" aria-label="Sécurité de connexion">
-    <span class="loginSecurityLock">🔒</span>
-    <span>Portail sécurisé · session protégée · accès HTTPS</span>
-  </div>
 </div>
   <div id="msg" class="err"></div>
 </div></div>
@@ -3293,7 +3289,7 @@ body.lightMode .wallPanel,body.lightMode .wallStat{background:#fff!important}bod
   </div>
 <div class="section flashAdmin">
   <h2>Texte Flash</h2>
-  <p class="mut">Texte affiché en haut de la page de connexion pour tous les utilisateurs.</p>
+  <p class="mut">Message diffusé aux utilisateurs connectés.</p>
   <div class="field"><label>Titre</label><input id="flashTitleAdmin" placeholder="Exemple : INFO, ALERTE, NOTE..."></div>
   <div class="field"><label>Message</label><textarea id="flashTextAdmin" placeholder="Exemple : Bienvenue sur PHENIX - Restez vigilants."></textarea></div>
   <label class="flashToggleRow"><input id="flashEnabledAdmin" type="checkbox"> Activer le texte flash</label>
@@ -4369,13 +4365,7 @@ async function resetCentralSound(kind){if(!confirm('Restaurer le son PHENIX par 
 
 function renderFlash(){
   const f=S.flash||{};
-  const box=$('flashLogin');
-  const label=$('flashLoginLabel');
-  const txt=$('flashLoginText');
   const title=String(f.title||'INFO').trim()||'INFO';
-  if(label)label.textContent=title+' :';
-  if(txt)txt.textContent=f.text||'';
-  if(box)box.classList.toggle('hidden',!(f.enabled&&String(f.text||'').trim()));
   if(S.user&&S.user.role==='admin'){
     if($('flashTitleAdmin')&&document.activeElement.id!=='flashTitleAdmin')$('flashTitleAdmin').value=title;
     if($('flashTextAdmin')&&document.activeElement.id!=='flashTextAdmin')$('flashTextAdmin').value=f.text||'';

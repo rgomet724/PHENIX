@@ -485,11 +485,12 @@ mountApplicationPages(app);
 
 app.get('/api/status', (req,res)=>{
   const d=load();
+  const user=current(req);
   res.json({
     setupRequired:d.users.length===0,
-    user:safe(current(req)),
+    user:safe(user),
     csrfToken:req.session&&req.session.userId?req.session.csrfToken:null,
-    flash:d.flash||{enabled:false,title:'INFO',text:''}
+    flash:user ? (d.flash||{enabled:false,title:'INFO',text:''}) : undefined
   });
 });
 
