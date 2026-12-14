@@ -66,8 +66,8 @@ const NOTIFICATION_EVENTS = Object.freeze([
   },
   {
     id: 'phenix-flash', appId: 'phenix', legacyKind: 'system',
-    label: 'Nouveau texte flash PHENIX',
-    description: 'Alerte lors de la diffusion d’un nouveau texte flash.'
+    label: 'Alerte système PHENIX',
+    description: 'Son des alertes système de PHENIX.'
   },
   {
     id: 'atlas-new-intervention', appId: 'atlas', legacyKind: '',

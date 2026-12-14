@@ -92,8 +92,7 @@ function baseData(){
     messages: [], // Anciennes données conservées mais la messagerie n'est plus exposée
     messageThreadDeletes: {},
     passwordResetRequests: [],
-    notificationSounds: {},
-    flash: { enabled:false, title:'INFO', text:'' }
+    notificationSounds: {}
   };
 }
 
@@ -114,10 +113,7 @@ function migrate(d){
   d.notificationSounds=d.notificationSounds&&typeof d.notificationSounds==='object'?d.notificationSounds:{};
   // Migration de l'ancien son unique vers le son "équipage".
   if(d.notificationSound && !d.notificationSounds.crew) d.notificationSounds.crew=d.notificationSound;
-  d.flash=d.flash||{enabled:false,title:'INFO',text:''};
-  if(typeof d.flash.enabled!=='boolean') d.flash.enabled=false;
-  d.flash.title=String(d.flash.title||'INFO').trim()||'INFO';
-  d.flash.text=String(d.flash.text||'');
+  delete d.flash;
   d.users.forEach(u=>{
     if(!u.brigades) u.brigades={jour:true,nuit:true};
     // Les comptes existants repartent avec 90 jours à compter de cette mise à jour.
@@ -489,8 +485,7 @@ app.get('/api/status', (req,res)=>{
   res.json({
     setupRequired:d.users.length===0,
     user:safe(user),
-    csrfToken:req.session&&req.session.userId?req.session.csrfToken:null,
-    flash:user ? (d.flash||{enabled:false,title:'INFO',text:''}) : undefined
+    csrfToken:req.session&&req.session.userId?req.session.csrfToken:null
   });
 });
 
@@ -634,7 +629,6 @@ app.get('/api/data', needLogin, (req,res)=>{
     consignes:consignesForUser(d,u),
     links:linksForUser(d,u),
     events:d.events||[],
-    flash:d.flash||{enabled:false,title:'INFO',text:''},
     notificationSettings:notificationSettingsForApp('phenix'),
     users:['admin','superviseur'].includes(u.role)?d.users.map(safe):undefined,
     adminPasswordResets:u.role==='admin'?(d.passwordResetRequests||[]).filter(x=>x.status==='pending').slice(0,50):undefined,
@@ -994,18 +988,6 @@ app.delete('/api/consignes/:id', needLogin, needConsigneManager, (req,res)=>{
   res.json({ok:true});
 });
 
-app.post('/api/admin/flash', needLogin, needAdmin, (req,res)=>{
-  const d=load();
-  d.flash={
-    enabled: !!req.body.enabled,
-    title: String(req.body.title||'INFO').trim() || 'INFO',
-    text: String(req.body.text||'').trim()
-  };
-  audit(d,req,'Modification texte flash');
-  save(d);
-  if(d.flash.enabled && d.flash.text) pushRealtimeEvent(d.users.map(x=>x.id),{type:'system-alert',title:d.flash.title,text:d.flash.text,updatedAt:new Date().toISOString()});
-  res.json({ok:true, flash:d.flash});
-});
 
 
 app.post('/api/links', needLogin, needConsigneManager, (req,res)=>{
@@ -1210,6 +1192,23 @@ app.use((err,req,res,next)=>{
   if(res.headersSent) return next(err);
   res.status(500).json({error:'Erreur interne du serveur'});
 });
+
+// Retirer le texte flash des données actives avant de servir les requêtes.
+function removeLegacyFlash(){
+  if(!fs.existsSync(DB)) return;
+  let data;
+  try {
+    data = JSON.parse(fs.readFileSync(DB, 'utf8'));
+  } catch {
+    // Laisser load() gérer la restauration d'un fichier illisible.
+    return;
+  }
+  if(data && Object.hasOwn(data, 'flash')){
+    delete data.flash;
+    writeDataAtomic(data);
+  }
+}
+removeLegacyFlash();
 
 const server = app.listen(PORT,'0.0.0.0',()=>console.log('PHENIX sécurisé prêt sur le port '+PORT));
 syrius.attachServer(server);

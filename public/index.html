@@ -3284,17 +3284,10 @@ body.lightMode .wallPanel,body.lightMode .wallStat{background:#fff!important}bod
     <div class="soundGrid">
       <div class="soundCard"><h3>🚓 Changement équipage</h3><p class="mut">DISPONIBLE / INDISPONIBLE</p><input id="soundFileCrew" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav"><div id="soundNameCrew" class="soundCurrent">Son PHENIX par défaut</div><div class="row"><button class="primary small" onclick="saveCentralSound('crew')">Enregistrer</button><button class="small" onclick="testCentralSound('crew')">Tester sur ce poste</button><button class="danger small" onclick="resetCentralSound('crew')">Défaut</button></div></div>
       <div class="soundCard"><h3>⚠️ Consigne urgente</h3><p class="mut">Nouvelle consigne de priorité Urgent</p><input id="soundFileUrgent" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav"><div id="soundNameUrgent" class="soundCurrent">Son PHENIX par défaut</div><div class="row"><button class="primary small" onclick="saveCentralSound('urgent')">Enregistrer</button><button class="small" onclick="testCentralSound('urgent')">Tester sur ce poste</button><button class="danger small" onclick="resetCentralSound('urgent')">Défaut</button></div></div>
-      <div class="soundCard"><h3>🔔 Alerte système</h3><p class="mut">Flash / alerte générale PHENIX</p><input id="soundFileSystem" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav"><div id="soundNameSystem" class="soundCurrent">Son PHENIX par défaut</div><div class="row"><button class="primary small" onclick="saveCentralSound('system')">Enregistrer</button><button class="small" onclick="testCentralSound('system')">Tester sur ce poste</button><button class="danger small" onclick="resetCentralSound('system')">Défaut</button></div></div>
+      <div class="soundCard"><h3>🔔 Alerte système</h3><p class="mut">Alerte générale PHENIX</p><input id="soundFileSystem" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav"><div id="soundNameSystem" class="soundCurrent">Son PHENIX par défaut</div><div class="row"><button class="primary small" onclick="saveCentralSound('system')">Enregistrer</button><button class="small" onclick="testCentralSound('system')">Tester sur ce poste</button><button class="danger small" onclick="resetCentralSound('system')">Défaut</button></div></div>
     </div>
   </div>
-<div class="section flashAdmin">
-  <h2>Texte Flash</h2>
-  <p class="mut">Message diffusé aux utilisateurs connectés.</p>
-  <div class="field"><label>Titre</label><input id="flashTitleAdmin" placeholder="Exemple : INFO, ALERTE, NOTE..."></div>
-  <div class="field"><label>Message</label><textarea id="flashTextAdmin" placeholder="Exemple : Bienvenue sur PHENIX - Restez vigilants."></textarea></div>
-  <label class="flashToggleRow"><input id="flashEnabledAdmin" type="checkbox"> Activer le texte flash</label>
-  <button class="primary" onclick="saveFlashText()">Enregistrer le texte flash</button>
-</div></div></section>
+</div></section>
 </main></div></div>
 <div id="crewModal" class="modal">
   <div class="box crewBox">
@@ -3426,14 +3419,13 @@ body.lightMode .wallPanel,body.lightMode .wallStat{background:#fff!important}bod
 <div id="forcedPasswordModal" class="modal forcedPasswordModal"><div class="box forcedPasswordBox"><h2>🔐 Changement de mot de passe obligatoire</h2><p>Pour continuer sur PHENIX, vous devez définir un nouveau mot de passe. Cette obligation revient tous les 90 jours.</p><div class="field"><label>Mot de passe actuel / temporaire</label><input id="forcedOldPassword" type="password" autocomplete="current-password"></div><div class="field"><label>Nouveau mot de passe</label><input id="forcedNewPassword" type="password" autocomplete="new-password" placeholder="minimum configuré par l’administrateur"></div><div class="field"><label>Confirmer le nouveau mot de passe</label><input id="forcedNewPassword2" type="password" autocomplete="new-password"></div><div id="forcedPasswordError" class="err"></div><button class="primary" onclick="submitForcedPasswordChange()">Changer mon mot de passe et continuer</button></div></div>
 
 <script>
-let S={user:null,agents:[],callsigns:[],interventions:[],crews:[],logs:[],users:[],note:'',consignes:[],links:[],events:[],flash:{enabled:false,title:'INFO',text:''}}; let activeSection='dash'; let calendarView='month'; let calendarDate=new Date(); let noteDirty=false; let notificationsEnabled=localStorage.getItem('notificationsEnabled')!=='false'; let previousCrews=[];
+let S={user:null,agents:[],callsigns:[],interventions:[],crews:[],logs:[],users:[],note:'',consignes:[],links:[],events:[]}; let activeSection='dash'; let calendarView='month'; let calendarDate=new Date(); let noteDirty=false; let notificationsEnabled=localStorage.getItem('notificationsEnabled')!=='false'; let previousCrews=[];
 let desktopNotificationsEnabled=localStorage.getItem('phenixDesktopNotifications')!=='false';
 let phenixNotificationSettings={events:{}};
 const phenixNotificationDedup=new Map();
 const phenixCrewNotificationStates=new Map();
 let phenixContentNotificationsReady=false;
 let phenixConsigneVersions=new Map();
-let phenixFlashVersion='';
 let phenixCrewEventSequence=0;
 let phenixNotificationUserId='';
 const phenixSounds={
@@ -3645,7 +3637,7 @@ function ensureDesktopNotificationSetting(){
   if(!list||$('settingsDesktopBtn'))return;
   const item=document.createElement('div');item.className='settingsItem';
   const description=document.createElement('div');
-  description.innerHTML='<b>Notifications de bureau</b><div class="mut">Afficher les changements DISPONIBLE / INDISPONIBLE et leur motif, les consignes et les textes flash. Gardez PHENIX ouvert, même en arrière-plan.</div><div id="settingsDesktopPermission" class="mut"></div>';
+  description.innerHTML='<b>Notifications de bureau</b><div class="mut">Afficher les changements DISPONIBLE / INDISPONIBLE et leur motif et les consignes. Gardez PHENIX ouvert, même en arrière-plan.</div><div id="settingsDesktopPermission" class="mut"></div>';
   const button=document.createElement('button');button.id='settingsDesktopBtn';button.className='settingsSwitch';button.type='button';
   button.innerHTML='<span class="settingsSwitchKnob"></span><span id="settingsDesktopText">Autoriser</span>';
   button.addEventListener('click',toggleDesktopNotifications);
@@ -3707,21 +3699,12 @@ async function announceConsigne(consigne){
   const body=[consigne.title,consigne.body||consigne.text].filter(Boolean).join(' — ');
   await announcePhenixEvent('phenix-consigne','urgent','PHENIX — Nouvelle consigne',body,`phenix-consigne-${id}`,`consigne-${id}-${version}`);
 }
-async function announceFlash(flash){
-  const version=[flash.enabled!==false,flash.title||'',flash.text||''].join('|');
-  if(phenixFlashVersion===version)return;
-  phenixFlashVersion=version;
-  if(flash.enabled===false||!flash.text)return;
-  await announcePhenixEvent('phenix-flash','system','PHENIX — Texte flash',[flash.title,flash.text].filter(Boolean).join(' — '),'phenix-flash',`flash-${version}`);
-}
 function checkPhenixContentChanges(next){
   if(!phenixContentNotificationsReady){
     phenixConsigneVersions=new Map((next.consignes||[]).map(item=>[String(item.id),consigneNotificationVersion(item)]));
-    const flash=next.flash||{};phenixFlashVersion=[flash.enabled!==false,flash.title||'',flash.text||''].join('|');
     phenixContentNotificationsReady=true;return;
   }
   for(const consigne of next.consignes||[])announceConsigne(consigne).catch(()=>{});
-  announceFlash(next.flash||{enabled:false}).catch(()=>{});
 }
 
 
@@ -3816,7 +3799,7 @@ function showForcedPasswordChange(){const m=$('forcedPasswordModal');if(m)m.styl
 function hideForcedPasswordChange(){const m=$('forcedPasswordModal');if(m)m.style.display='none';['forcedOldPassword','forcedNewPassword','forcedNewPassword2'].forEach(id=>{if($(id))$(id).value=''})}
 async function submitForcedPasswordChange(){const oldPassword=$('forcedOldPassword').value,newPassword=$('forcedNewPassword').value,confirmPwd=$('forcedNewPassword2').value;const e=$('forcedPasswordError');if(newPassword!==confirmPwd){e.textContent='Les deux nouveaux mots de passe ne correspondent pas.';return}try{await api('/api/password',{method:'POST',body:JSON.stringify({oldPassword,newPassword})});hideForcedPasswordChange();$('login').style.display='none';$('app').style.display='block';await refresh();alert('Mot de passe modifié. Il sera à renouveler dans 90 jours.')}catch(err){e.textContent=err.message}}
 
-async function init(){applyTheme(localStorage.getItem('phenixTheme')||'light');applyDashDisplay();tick();setInterval(tick,1000);try{const st=await api('/api/status');S.flash=st.flash||{enabled:false,title:'INFO',text:''};renderFlash();if(st.user){if(st.user.passwordChangeRequired){$('login').style.display='none';showForcedPasswordChange()}else{$('login').style.display='none';$('app').style.display='block';await refresh();syncActiveNav()}}else{$('setup').classList.toggle('hidden',!st.setupRequired);$('logbox').classList.toggle('hidden',st.setupRequired)}}catch(e){err(Error('Serveur non joignable : vérifie que Render est lancé'))}}
+async function init(){applyTheme(localStorage.getItem('phenixTheme')||'light');applyDashDisplay();tick();setInterval(tick,1000);try{const st=await api('/api/status');if(st.user){if(st.user.passwordChangeRequired){$('login').style.display='none';showForcedPasswordChange()}else{$('login').style.display='none';$('app').style.display='block';await refresh();syncActiveNav()}}else{$('setup').classList.toggle('hidden',!st.setupRequired);$('logbox').classList.toggle('hidden',st.setupRequired)}}catch(e){err(Error('Serveur non joignable : vérifie que Render est lancé'))}}
 function selectLoginOption(mode){
   const card=mode==='card';
   $('passwordLoginOption')?.classList.toggle('active',!card);
@@ -3923,7 +3906,7 @@ function renderWallDashboard(){
   $('wallEvents').innerHTML=today.length?today.map(ev=>`<div class="wallEvent"><b>${fmtTimeRange(ev)}</b><span>${esc(ev.title)}</span></div>`).join(''):'<div class="wallEmpty">Aucun événement aujourd’hui</div>';
 }
 
-function renderAll(force=false){renderCrews();renderAgents();renderAdmin(force);renderConsignes();renderLinks();renderEvents();renderFlash();if(activeSection!=='notes' || force || !noteDirty){$('note').value=S.note||'';noteDirty=false;}const logsRecent=S.logs.filter(l=>{
+function renderAll(force=false){renderCrews();renderAgents();renderAdmin(force);renderConsignes();renderLinks();renderEvents();if(activeSection!=='notes' || force || !noteDirty){$('note').value=S.note||'';noteDirty=false;}const logsRecent=S.logs.filter(l=>{
   const recent=Date.now()-new Date(l.date).getTime()<=5*60*60*1000;
   const msg=String(l.msg||'');
   const allowed=
@@ -4362,23 +4345,6 @@ async function resetCentralSound(kind){if(!confirm('Restaurer le son PHENIX par 
 
 
 
-
-function renderFlash(){
-  const f=S.flash||{};
-  const title=String(f.title||'INFO').trim()||'INFO';
-  if(S.user&&S.user.role==='admin'){
-    if($('flashTitleAdmin')&&document.activeElement.id!=='flashTitleAdmin')$('flashTitleAdmin').value=title;
-    if($('flashTextAdmin')&&document.activeElement.id!=='flashTextAdmin')$('flashTextAdmin').value=f.text||'';
-    if($('flashEnabledAdmin'))$('flashEnabledAdmin').checked=!!f.enabled;
-  }
-}
-async function saveFlashText(){
-  try{
-    await api('/api/admin/flash',{method:'POST',body:JSON.stringify({title:$('flashTitleAdmin').value,text:$('flashTextAdmin').value,enabled:$('flashEnabledAdmin').checked})});
-    alert('Texte flash enregistré');
-    await refresh();
-  }catch(e){alert(e.message)}
-}
 
 
 function canManageLinks(){return S.user&&['admin','superviseur'].includes(S.user.role)}
@@ -4894,7 +4860,6 @@ function startRealtime(){
         return;
       }
       if(data.type==='consigne'||data.type==='urgent-consigne'){await announceConsigne(data);try{await refreshSafe(true)}catch(e){}return}
-      if(data.type==='system-alert'){await announceFlash(data);try{await refreshSafe(true)}catch(e){}return}
       if(data.type==='sound-config'&&phenixSounds[data.kind]){
         const v=String(data.updatedAt||Date.now());
         setPhenixSoundVersion(data.kind,v,true);
